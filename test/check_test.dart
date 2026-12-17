@@ -36,7 +36,10 @@ void main() {
 
     await pump();
     expect(find.text('favorite'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('metro-check-mark')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('metro-check-mark')),
+      findsNothing,
+    );
     expect(
       tester.getSemantics(find.byType(MetroCheck)).flagsCollection.isToggled,
       Tristate.isFalse,
@@ -51,7 +54,10 @@ void main() {
     await pump();
 
     expect(on, isTrue);
-    expect(find.byKey(const ValueKey<String>('metro-check-mark')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('metro-check-mark')),
+      findsOneWidget,
+    );
     expect(
       tester.getSemantics(find.byType(MetroCheck)).flagsCollection.isToggled,
       Tristate.isTrue,

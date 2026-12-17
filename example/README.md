@@ -7,4 +7,4 @@ flutter pub get
 flutter run
 ```
 
-The pivots are people, form, recent, and photos. The form page holds the switch, check, radios, slider, progress bar, text box, and the save dialog. The application bar has add, search, and pin, plus an ellipsis menu.
+The pivots are home, people, form, recent, and photos. Home is a tile grid. The ellipsis menu opens a hub and turns on selection. The form page holds the switch, check, radios, slider, progress bar, progress ring, text box, list picker, date and time drums, and the save dialog.

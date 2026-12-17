@@ -1,3 +1,14 @@
+## 0.2.0
+
+* Live tile: small, medium, and wide. Iconic shows a count. Flip turns. Cycle fades. Small tiles stay still.
+* Tile grid: four small columns, the way a Lumia start screen packs tiles.
+* Hub: sideways sections, the next title peeking in. An optional backdrop drifts slower.
+* Progress ring: six dots chasing on a circle.
+* List picker: the current choice on the right, a full-screen list when tapped.
+* Date picker and time picker: drums for day, month, and year, and for hour, minute, and am or pm.
+* List row selection: a square check on the right while a selection is active.
+* Icons: back, close, delete, refresh, share, camera, mail, phone, message, settings, favorite, contact, photo, calendar, clock, and accept.
+
 ## 0.1.0
 
 * Pivot header: extra-light lowercase titles. The active word is bright. The next word is cut off at the right edge.

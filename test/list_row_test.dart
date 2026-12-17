@@ -41,4 +41,46 @@ void main() {
     await tester.tap(find.text('Ada Lovelace'));
     expect(taps, 1);
   });
+
+  testWidgets('selection puts a square check on the right of the row', (
+    WidgetTester tester,
+  ) async {
+    var selected = false;
+    Future<void> pump() {
+      return tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          onGenerateRoute: (RouteSettings settings) {
+            return PageRouteBuilder<void>(
+              settings: settings,
+              pageBuilder:
+                  (
+                    BuildContext context,
+                    Animation<double> animation,
+                    Animation<double> secondary,
+                  ) {
+                    return MetroListRow(
+                      title: 'Ada Lovelace',
+                      subtitle: 'mathematician',
+                      selected: selected,
+                      onSelected: (bool value) => selected = value,
+                    );
+                  },
+            );
+          },
+        ),
+      );
+    }
+
+    await pump();
+    expect(find.byKey(const ValueKey<String>('metro-row-mark')), findsNothing);
+    await tester.tap(find.text('Ada Lovelace'));
+    expect(selected, isTrue);
+    selected = true;
+    await pump();
+    expect(
+      find.byKey(const ValueKey<String>('metro-row-mark')),
+      findsOneWidget,
+    );
+  });
 }

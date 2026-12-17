@@ -45,22 +45,47 @@ class _PivotGalleryState extends State<_PivotGallery> {
   bool _favorite = true;
   String _kind = 'photo';
   double _level = 0.62;
+  String _alert = 'ring';
+  DateTime _day = DateTime(2026, 12, 17);
+  DateTime _time = DateTime(2026, 12, 17, 8, 19);
+  bool _selecting = false;
+  final Set<String> _picked = <String>{};
+  final List<(String, String)> _onlinePeople = <(String, String)>[..._online];
+  final List<(String, String)> _offlinePeople = <(String, String)>[..._offline];
 
   @override
   Widget build(BuildContext context) {
     return MetroPage(
-      actions: const [
-        MetroCommand(icon: MetroIcon(MetroIconKind.add), label: 'new'),
-        MetroCommand(icon: MetroIcon(MetroIconKind.search), label: 'search'),
-        MetroCommand(icon: MetroIcon(MetroIconKind.pin), label: 'pin'),
-      ],
-      menu: const [
-        MetroMenuItem('select'),
-        MetroMenuItem('pin to start'),
-        MetroMenuItem('settings'),
+      actions: _selecting
+          ? [
+              MetroCommand(
+                icon: const MetroIcon(MetroIconKind.delete),
+                label: 'delete',
+                onPressed: _deletePicked,
+              ),
+              MetroCommand(
+                icon: const MetroIcon(MetroIconKind.close),
+                label: 'cancel',
+                onPressed: _stopSelecting,
+              ),
+            ]
+          : const [
+              MetroCommand(icon: MetroIcon(MetroIconKind.add), label: 'new'),
+              MetroCommand(
+                icon: MetroIcon(MetroIconKind.search),
+                label: 'search',
+              ),
+              MetroCommand(icon: MetroIcon(MetroIconKind.pin), label: 'pin'),
+            ],
+      menu: [
+        MetroMenuItem('select', onPressed: _toggleSelect),
+        MetroMenuItem('hub', onPressed: _openHub),
+        const MetroMenuItem('pin to start'),
+        const MetroMenuItem('settings'),
       ],
       body: MetroPivot(
         items: [
+          MetroPivotItem(title: 'home', child: _homePage()),
           MetroPivotItem(title: 'people', child: _peoplePage()),
           MetroPivotItem(title: 'form', child: _formPage()),
           MetroPivotItem(title: 'recent', child: _rows(_recent)),
@@ -70,17 +95,40 @@ class _PivotGalleryState extends State<_PivotGallery> {
     );
   }
 
+  Widget _homePage() {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: const [MetroTileGrid(tiles: _homeTiles)],
+    );
+  }
+
   Widget _peoplePage() {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         const MetroSectionHeader('online'),
-        for (final (title, subtitle) in _online)
-          MetroListRow(title: title, subtitle: subtitle),
+        for (final (title, subtitle) in _onlinePeople) _person(title, subtitle),
         const MetroSectionHeader('offline'),
-        for (final (title, subtitle) in _offline)
-          MetroListRow(title: title, subtitle: subtitle),
+        for (final (title, subtitle) in _offlinePeople)
+          _person(title, subtitle),
       ],
+    );
+  }
+
+  Widget _person(String title, String subtitle) {
+    return MetroListRow(
+      title: title,
+      subtitle: subtitle,
+      selected: _selecting ? _picked.contains(title) : null,
+      onSelected: (bool on) {
+        setState(() {
+          if (on) {
+            _picked.add(title);
+          } else {
+            _picked.remove(title);
+          }
+        });
+      },
     );
   }
 
@@ -113,7 +161,34 @@ class _PivotGalleryState extends State<_PivotGallery> {
           onChanged: (double value) => setState(() => _level = value),
         ),
         MetroProgress(value: _level),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(12, 16, 12, 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: MetroProgressRing(),
+          ),
+        ),
         const MetroTextBox(placeholder: 'search people'),
+        MetroListPicker<String>(
+          label: 'alert',
+          value: _alert,
+          options: const [
+            MetroListPickerOption(value: 'ring', label: 'ring'),
+            MetroListPickerOption(value: 'vibrate', label: 'vibrate'),
+            MetroListPickerOption(value: 'silent', label: 'silent'),
+          ],
+          onChanged: (String value) => setState(() => _alert = value),
+        ),
+        MetroDatePicker(
+          label: 'date',
+          value: _day,
+          onChanged: (DateTime value) => setState(() => _day = value),
+        ),
+        MetroTimePicker(
+          label: 'time',
+          value: _time,
+          onChanged: (DateTime value) => setState(() => _time = value),
+        ),
         Row(
           children: [
             MetroButton(
@@ -124,6 +199,69 @@ class _PivotGalleryState extends State<_PivotGallery> {
           ],
         ),
       ],
+    );
+  }
+
+  void _toggleSelect() {
+    setState(() {
+      _selecting = !_selecting;
+      if (!_selecting) _picked.clear();
+    });
+  }
+
+  void _stopSelecting() {
+    setState(() {
+      _selecting = false;
+      _picked.clear();
+    });
+  }
+
+  void _deletePicked() {
+    setState(() {
+      _onlinePeople.removeWhere((row) => _picked.contains(row.$1));
+      _offlinePeople.removeWhere((row) => _picked.contains(row.$1));
+      _picked.clear();
+      _selecting = false;
+    });
+  }
+
+  void _openHub() {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        pageBuilder:
+            (
+              BuildContext context,
+              Animation<double> animation,
+              Animation<double> secondary,
+            ) {
+              return ColoredBox(
+                color: const Color(0xFF000000),
+                child: SafeArea(
+                  child: MetroPage(
+                    actions: [
+                      MetroCommand(
+                        icon: const MetroIcon(MetroIconKind.back),
+                        label: 'back',
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                    body: MetroHub(
+                      sections: [
+                        MetroHubSection(
+                          title: 'start',
+                          child: ListView(
+                            children: [MetroTileGrid(tiles: _homeTiles)],
+                          ),
+                        ),
+                        MetroHubSection(title: 'people', child: _peoplePage()),
+                        MetroHubSection(title: 'photos', child: _rows(_photos)),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+      ),
     );
   }
 
@@ -146,6 +284,63 @@ Widget _rows(List<(String, String)> rows) {
     ],
   );
 }
+
+const List<MetroTile> _homeTiles = <MetroTile>[
+  MetroTile(
+    size: MetroTileSize.wide,
+    count: '8',
+    title: 'messages',
+    icon: MetroIcon(MetroIconKind.message),
+    background: metroAccent,
+  ),
+  MetroTile(
+    size: MetroTileSize.medium,
+    kind: MetroTileKind.flip,
+    interval: Duration(seconds: 4),
+    faces: [
+      MetroTileFace(
+        title: 'ada',
+        detail: 'writing',
+        background: Color(0xFF008A00),
+      ),
+      MetroTileFace(
+        title: 'grace',
+        detail: 'compiling',
+        background: Color(0xFF008A00),
+      ),
+    ],
+  ),
+  MetroTile(
+    size: MetroTileSize.medium,
+    kind: MetroTileKind.cycle,
+    interval: Duration(seconds: 4),
+    faces: [
+      MetroTileFace(title: 'camera roll', background: Color(0xFF5133AB)),
+      MetroTileFace(title: 'screenshots', background: Color(0xFFD24726)),
+      MetroTileFace(title: 'albums', background: metroAccent),
+    ],
+  ),
+  MetroTile(
+    size: MetroTileSize.small,
+    icon: MetroIcon(MetroIconKind.mail),
+    background: Color(0xFF00ABA9),
+  ),
+  MetroTile(
+    size: MetroTileSize.small,
+    count: '3',
+    background: Color(0xFFD24726),
+  ),
+  MetroTile(
+    size: MetroTileSize.small,
+    icon: MetroIcon(MetroIconKind.calendar),
+    background: Color(0xFF5133AB),
+  ),
+  MetroTile(
+    size: MetroTileSize.small,
+    icon: MetroIcon(MetroIconKind.photo),
+    background: Color(0xFF008A00),
+  ),
+];
 
 const List<(String, String)> _online = <(String, String)>[
   ('Ada Lovelace', 'mathematician'),

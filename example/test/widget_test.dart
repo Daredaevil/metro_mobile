@@ -19,5 +19,8 @@ void main() {
     expect(find.text('favorite'), findsOneWidget);
     expect(find.text('online'), findsOneWidget);
     expect(find.text('offline'), findsOneWidget);
+    expect(find.text('messages'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

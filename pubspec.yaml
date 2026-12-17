@@ -1,6 +1,6 @@
 name: metro_mobile
 description: Phone-first Metro kit in the spirit of Windows Phone 8.1.
-version: 0.1.0
+version: 0.2.0
 # Distributed from Git. Not published on pub.dev.
 publish_to: none
 repository: https://github.com/Daredaevil/metro_mobile
