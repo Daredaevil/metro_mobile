@@ -1,0 +1,12 @@
+name: Idea
+description: A control or a change that still belongs on a phone Metro surface.
+title: "idea: "
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The control or change
+      description: What it should look like, and where it sits on the page.
+    validations:
+      required: true
