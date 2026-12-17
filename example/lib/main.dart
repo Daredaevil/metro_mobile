@@ -86,6 +86,7 @@ class _PivotGalleryState extends State<_PivotGallery> {
       body: MetroPivot(
         items: [
           MetroPivotItem(title: 'home', child: _homePage()),
+          MetroPivotItem(title: 'parts', child: _partsPage()),
           MetroPivotItem(title: 'people', child: _peoplePage()),
           MetroPivotItem(title: 'form', child: _formPage()),
           MetroPivotItem(title: 'recent', child: _rows(_recent)),
@@ -99,6 +100,114 @@ class _PivotGalleryState extends State<_PivotGallery> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: const [MetroTileGrid(tiles: _homeTiles)],
+    );
+  }
+
+  Widget _partsPage() {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        MetroTitleBar(
+          title: 'library',
+          actions: const [
+            MetroCommand(icon: MetroIcon(MetroIconKind.home), label: 'start'),
+            MetroCommand(icon: MetroIcon(MetroIconKind.edit), label: 'edit'),
+          ],
+        ),
+        const MetroSectionHeader('marks'),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: Wrap(
+            spacing: 18,
+            runSpacing: 18,
+            children: [
+              MetroIcon(MetroIconKind.home),
+              MetroIcon(MetroIconKind.edit),
+              MetroIcon(MetroIconKind.folder),
+              MetroIcon(MetroIconKind.download),
+              MetroIcon(MetroIconKind.upload),
+              MetroIcon(MetroIconKind.play),
+              MetroIcon(MetroIconKind.pause),
+              MetroIcon(MetroIconKind.list),
+              MetroIcon(MetroIconKind.grid),
+              MetroIcon(MetroIconKind.info),
+              MetroIcon(MetroIconKind.link),
+              MetroIcon(MetroIconKind.eye),
+              MetroIcon(MetroIconKind.bookmark),
+              MetroIcon(MetroIconKind.document),
+              MetroIcon(MetroIconKind.chevron),
+              MetroIcon(MetroIconKind.chevronRight),
+            ],
+          ),
+        ),
+        const MetroSectionHeader('wait'),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MetroSkeleton(height: 18, width: 180),
+              SizedBox(height: 10),
+              MetroSkeleton(height: 12),
+              SizedBox(height: 8),
+              MetroSkeleton(height: 12, width: 220),
+              SizedBox(height: 14),
+              MetroSkeleton(height: 72, width: 72),
+            ],
+          ),
+        ),
+        MetroTabs(
+          tabs: [
+            MetroTab(
+              label: 'blocks',
+              child: Column(
+                children: [
+                  MetroExpand(
+                    title: 'phone book',
+                    initiallyExpanded: true,
+                    child: const Text('names stay on this phone'),
+                  ),
+                  const MetroExpand(
+                    title: 'saved mail',
+                    child: Text('three drafts'),
+                  ),
+                ],
+              ),
+            ),
+            MetroTab(
+              label: 'words',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MetroButtonBar(
+                    items: [
+                      MetroButtonBarItem(
+                        'keep',
+                        onPressed: () {},
+                        primary: true,
+                      ),
+                      MetroButtonBarItem('drop', onPressed: () {}),
+                    ],
+                  ),
+                  MetroCommandButton(
+                    label: 'new note',
+                    subtitle: 'blank page',
+                    icon: const MetroIcon(MetroIconKind.document),
+                    onPressed: () {},
+                  ),
+                  MetroCommandButton(
+                    label: 'pin tile',
+                    subtitle: 'wide, on the start screen',
+                    icon: const MetroIcon(MetroIconKind.folder),
+                    primary: true,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 

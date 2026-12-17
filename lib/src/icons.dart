@@ -23,6 +23,22 @@ enum MetroIconKind {
   calendar,
   clock,
   accept,
+  home,
+  edit,
+  folder,
+  download,
+  upload,
+  play,
+  pause,
+  list,
+  grid,
+  info,
+  link,
+  eye,
+  bookmark,
+  document,
+  chevron,
+  chevronRight,
 }
 
 /// A flat white glyph. Apps can also pass any widget as a command icon.
@@ -178,6 +194,84 @@ class _IconPainter extends CustomPainter {
           ..lineTo(-2, 5)
           ..lineTo(7, -6);
         canvas.drawPath(path, paint);
+      case MetroIconKind.home:
+        canvas.drawLine(const Offset(-8, 0), Offset.zero, paint);
+        canvas.drawLine(Offset.zero, const Offset(8, 0), paint);
+        canvas.drawLine(const Offset(-8, 0), const Offset(0, -8), paint);
+        canvas.drawLine(const Offset(0, -8), const Offset(8, 0), paint);
+        canvas.drawRect(const Rect.fromLTRB(-6, 0, 6, 8), paint);
+      case MetroIconKind.edit:
+        canvas.drawLine(const Offset(-7, 7), const Offset(7, -7), paint);
+        canvas.drawLine(const Offset(-8, 3), const Offset(-3, 8), paint);
+      case MetroIconKind.folder:
+        canvas.drawRect(const Rect.fromLTRB(-8, -2, 8, 8), paint);
+        canvas.drawLine(const Offset(-8, -2), const Offset(-2, -2), paint);
+        canvas.drawLine(const Offset(-2, -2), const Offset(-2, -6), paint);
+        canvas.drawLine(const Offset(-2, -6), const Offset(3, -6), paint);
+        canvas.drawLine(const Offset(3, -6), const Offset(3, -2), paint);
+      case MetroIconKind.download:
+        canvas.drawLine(const Offset(0, -8), const Offset(0, 3), paint);
+        canvas.drawLine(const Offset(-5, 0), const Offset(0, 5), paint);
+        canvas.drawLine(const Offset(5, 0), const Offset(0, 5), paint);
+        canvas.drawLine(const Offset(-7, 8), const Offset(7, 8), paint);
+      case MetroIconKind.upload:
+        canvas.drawLine(const Offset(0, 4), const Offset(0, -5), paint);
+        canvas.drawLine(const Offset(-5, -2), const Offset(0, -7), paint);
+        canvas.drawLine(const Offset(5, -2), const Offset(0, -7), paint);
+        canvas.drawLine(const Offset(-7, 8), const Offset(7, 8), paint);
+      case MetroIconKind.play:
+        canvas.drawPath(
+          Path()
+            ..moveTo(-5, -7)
+            ..lineTo(-5, 7)
+            ..lineTo(7, 0)
+            ..close(),
+          paint,
+        );
+      case MetroIconKind.pause:
+        canvas.drawRect(const Rect.fromLTRB(-6, -7, -2, 7), paint);
+        canvas.drawRect(const Rect.fromLTRB(2, -7, 6, 7), paint);
+      case MetroIconKind.list:
+        canvas.drawLine(const Offset(-8, -6), const Offset(8, -6), paint);
+        canvas.drawLine(const Offset(-8, 0), const Offset(8, 0), paint);
+        canvas.drawLine(const Offset(-8, 6), const Offset(8, 6), paint);
+      case MetroIconKind.grid:
+        canvas.drawRect(const Rect.fromLTRB(-8, -8, -1, -1), paint);
+        canvas.drawRect(const Rect.fromLTRB(1, -8, 8, -1), paint);
+        canvas.drawRect(const Rect.fromLTRB(-8, 1, -1, 8), paint);
+        canvas.drawRect(const Rect.fromLTRB(1, 1, 8, 8), paint);
+      case MetroIconKind.info:
+        canvas.drawCircle(Offset.zero, 8, paint);
+        canvas.drawCircle(const Offset(0, -3.5), 0.8, paint);
+        canvas.drawLine(const Offset(0, -1), const Offset(0, 5), paint);
+      case MetroIconKind.link:
+        canvas.drawRect(const Rect.fromLTRB(-8, -2, 2, 7), paint);
+        canvas.drawRect(const Rect.fromLTRB(-2, -7, 8, 2), paint);
+      case MetroIconKind.eye:
+        canvas.drawLine(const Offset(-8, 0), const Offset(-3, -4), paint);
+        canvas.drawLine(const Offset(-3, -4), const Offset(3, -4), paint);
+        canvas.drawLine(const Offset(3, -4), const Offset(8, 0), paint);
+        canvas.drawLine(const Offset(8, 0), const Offset(3, 4), paint);
+        canvas.drawLine(const Offset(3, 4), const Offset(-3, 4), paint);
+        canvas.drawLine(const Offset(-3, 4), const Offset(-8, 0), paint);
+        canvas.drawCircle(Offset.zero, 2, paint);
+      case MetroIconKind.bookmark:
+        canvas.drawLine(const Offset(-6, -8), const Offset(6, -8), paint);
+        canvas.drawLine(const Offset(6, -8), const Offset(6, 8), paint);
+        canvas.drawLine(const Offset(6, 8), Offset.zero, paint);
+        canvas.drawLine(Offset.zero, const Offset(-6, 8), paint);
+        canvas.drawLine(const Offset(-6, 8), const Offset(-6, -8), paint);
+      case MetroIconKind.document:
+        canvas.drawRect(const Rect.fromLTRB(-7, -8, 7, 8), paint);
+        canvas.drawLine(const Offset(-4, -3), const Offset(4, -3), paint);
+        canvas.drawLine(const Offset(-4, 0), const Offset(4, 0), paint);
+        canvas.drawLine(const Offset(-4, 3), const Offset(2, 3), paint);
+      case MetroIconKind.chevron:
+        canvas.drawLine(const Offset(-6, -3), const Offset(0, 4), paint);
+        canvas.drawLine(const Offset(0, 4), const Offset(6, -3), paint);
+      case MetroIconKind.chevronRight:
+        canvas.drawLine(const Offset(-3, -6), const Offset(4, 0), paint);
+        canvas.drawLine(const Offset(4, 0), const Offset(-3, 6), paint);
     }
     canvas.restore();
   }

@@ -14,6 +14,10 @@ The kit is for a handset. Import `package:metro_mobile/metro_mobile.dart`. Host 
   <img src="screenshots/form.png" width="220" alt="Form with a progress ring, list picker, and date">
   <img src="screenshots/date.png" width="220" alt="Date drums on day, month, and year">
 </p>
+<p>
+  <img src="screenshots/parts.png" width="220" alt="Parts pivot with original marks, breathing blocks, and an open section">
+  <img src="screenshots/buttons.png" width="220" alt="Words tab with a button row and command buttons">
+</p>
 
 The red DEBUG ribbon in those shots is Flutter's debug build of the example gallery.
 
@@ -26,7 +30,7 @@ dependencies:
   metro_mobile:
     git:
       url: https://github.com/Daredaevil/metro_mobile.git
-      ref: v0.2.0
+      ref: v0.3.0
 ```
 
 Flutter 3.50 or newer, and Dart 3.14.3 or newer.
@@ -100,6 +104,12 @@ class PeoplePage extends StatelessWidget {
 | `MetroProgress` | Flat cobalt bar, square ends, filling from the left. |
 | `MetroTextBox` | Flat rectangle. The border turns cobalt while the field is focused. |
 | `MetroButton` | The word alone. Primary words are cobalt. |
+| `MetroButtonBar` | Several words in one row, split by a hairline. |
+| `MetroCommandButton` | A full-width title, an optional gray line, and an optional mark. |
+| `MetroExpand` | A section that opens downward. The plus becomes a bar. |
+| `MetroTabs` | A compact row of words. A cobalt rule sits under the active word. |
+| `MetroTitleBar` | A page name on the left and flat icons on the right. |
+| `MetroSkeleton` | A sharp gray block that breathes. |
 | `showMetroDialog` | Sharp rectangle. It closes when an action is chosen. |
 
 `metroAccent` is cobalt, `#0050EF`.

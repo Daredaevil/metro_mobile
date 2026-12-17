@@ -16,10 +16,13 @@ void main() {
                   Animation<double> animation,
                   Animation<double> secondary,
                 ) {
-                  return ListView(
-                    children: [
-                      for (final kind in MetroIconKind.values) MetroIcon(kind),
-                    ],
+                  return SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        for (final kind in MetroIconKind.values)
+                          MetroIcon(kind),
+                      ],
+                    ),
                   );
                 },
           );

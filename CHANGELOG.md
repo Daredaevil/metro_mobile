@@ -1,3 +1,13 @@
+## 0.3.0
+
+* Icons: home, edit, folder, download, upload, play, pause, list, grid, info, link, eye, bookmark, document, chevron, and chevron right. Drawn as simple strokes for this kit.
+* Expand: a section title with a plus that becomes a bar as the body opens.
+* Tabs: a compact row of words with a cobalt rule under the active word.
+* Title bar: a page name on the left and flat icons on the right, for a page that is not a pivot.
+* Skeleton: a sharp gray block that breathes while content is on the way.
+* Button bar: several words in one row, split by a hairline.
+* Command button: a full-width title, an optional gray line, and an optional mark.
+
 ## 0.2.0
 
 * Live tile: small, medium, and wide. Iconic shows a count. Flip turns. Cycle fades. Small tiles stay still.
