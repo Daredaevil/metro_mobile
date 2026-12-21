@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 import 'fonts.dart';
 
-/// A labeled switch. The label sits on the left. A square thumb slides in a
+/// A labeled switch. The label sits on the left. A rectangular thumb slides in a
 /// straight track on the right, and the track turns [accent] when [value] is on.
 class MetroSwitch extends StatefulWidget {
   /// Switch titled [label]. [onChanged] receives the next value. A null
@@ -13,9 +13,11 @@ class MetroSwitch extends StatefulWidget {
     required this.label,
     required this.value,
     this.onChanged,
-    this.accent = metroAccent,
-    this.labelColor = const Color(0xFFFFFFFF),
-    this.thumbColor = const Color(0xFFFFFFFF),
+    this.accent = MetroColors.accent,
+    this.labelColor = MetroColors.foreground,
+    this.onLabel = 'On',
+    this.offLabel = 'Off',
+    this.thumbColor = MetroColors.foreground,
   });
 
   /// Text on the left.
@@ -24,8 +26,14 @@ class MetroSwitch extends StatefulWidget {
   /// Whether the switch is on.
   final bool value;
 
-  /// Called with the next value when the row is tapped.
+  /// Called with the next value after a tap or drag.
   final ValueChanged<bool>? onChanged;
+
+  /// Localized state text when enabled.
+  final String onLabel;
+
+  /// Localized state text when off.
+  final String offLabel;
 
   /// Track color while on. Defaults to cobalt.
   final Color accent;
@@ -33,13 +41,8 @@ class MetroSwitch extends StatefulWidget {
   /// Color of [label].
   final Color labelColor;
 
-  /// Color of the square thumb.
+  /// Color of the thumb.
   final Color thumbColor;
-
-  static const double _trackWidth = 56;
-  static const double _trackHeight = 28;
-  static const double _thumb = 22;
-  static const double _inset = 3;
 
   @override
   State<MetroSwitch> createState() => _MetroSwitchState();
@@ -47,27 +50,26 @@ class MetroSwitch extends StatefulWidget {
 
 class _MetroSwitchState extends State<MetroSwitch>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _slide;
+  static const _travel = 44.0;
+  late final _slide = AnimationController(
+    vsync: this,
+    value: widget.value ? 1 : 0,
+  );
 
-  @override
-  void initState() {
-    super.initState();
-    _slide = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 180),
-      value: widget.value ? 1 : 0,
+  void _settle() {
+    _slide.animateTo(
+      widget.value ? 1 : 0,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 140),
+      curve: Curves.easeOutCubic,
     );
   }
 
   @override
   void didUpdateWidget(MetroSwitch oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value == oldWidget.value) return;
-    if (widget.value) {
-      _slide.forward();
-    } else {
-      _slide.reverse();
-    }
+    if (oldWidget.value != widget.value || widget.onChanged == null) _settle();
   }
 
   @override
@@ -76,72 +78,110 @@ class _MetroSwitchState extends State<MetroSwitch>
     super.dispose();
   }
 
-  void _tap() {
-    widget.onChanged?.call(!widget.value);
+  void _finish(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    final next = velocity.abs() > 300 ? velocity > 0 : _slide.value >= 0.5;
+    if (next != widget.value) widget.onChanged?.call(next);
+    _settle();
   }
 
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onChanged != null;
+    final ink = enabled
+        ? widget.thumbColor.resolveMetro(context)
+        : const Color(0xFF777777);
     return Semantics(
       toggled: widget.value,
-      label: widget.label,
       enabled: enabled,
+      label: widget.label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: enabled ? _tap : null,
+        onTap: enabled ? () => widget.onChanged!(!widget.value) : null,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  widget.label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.clip,
-                  style: metroText(
-                    size: 24,
-                    weight: FontWeight.w200,
-                    color: enabled
-                        ? widget.labelColor
-                        : const Color(0xFF808080),
-                    height: 1.1,
+                child: ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.label,
+                        style: MetroTypography.secondary.style(
+                          enabled ? MetroTheme.of(context).muted : ink,
+                        ),
+                      ),
+                      Text(
+                        widget.value ? widget.onLabel : widget.offLabel,
+                        style: MetroTypography.control.style(
+                          enabled
+                              ? widget.labelColor.resolveMetro(context)
+                              : ink,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              AnimatedBuilder(
-                animation: _slide,
-                builder: (BuildContext context, Widget? child) {
-                  final t = Curves.easeOutCubic.transform(_slide.value);
-                  final travel =
-                      MetroSwitch._trackWidth -
-                      MetroSwitch._thumb -
-                      MetroSwitch._inset * 2;
-                  final track = Color.lerp(
-                    const Color(0xFF3A3A3A),
-                    widget.accent,
-                    t,
-                  )!;
-                  return SizedBox(
-                    width: MetroSwitch._trackWidth,
-                    height: MetroSwitch._trackHeight,
-                    child: Stack(
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: enabled
+                    ? (details) {
+                        _slide.value =
+                            (details.localPosition.dx - 10) / _travel;
+                      }
+                    : null,
+                onHorizontalDragUpdate: enabled
+                    ? (d) => _slide.value += d.delta.dx / _travel
+                    : null,
+                onHorizontalDragCancel: enabled ? _settle : null,
+                onHorizontalDragEnd: enabled ? _finish : null,
+                child: SizedBox(
+                  width: 64,
+                  height: 48,
+                  child: AnimatedBuilder(
+                    animation: _slide,
+                    builder: (context, child) => Stack(
+                      alignment: Alignment.center,
                       children: [
-                        Positioned.fill(child: ColoredBox(color: track)),
+                        Container(
+                          width: 56,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: ink, width: 2),
+                          ),
+                          padding: const EdgeInsets.all(2),
+                          child: ColoredBox(
+                            color: Color.lerp(
+                              MetroTheme.of(context).background,
+                              enabled
+                                  ? widget.accent.resolveMetro(context)
+                                  : const Color(0xFF555555),
+                              _slide.value,
+                            )!,
+                          ),
+                        ),
                         Positioned(
-                          left: MetroSwitch._inset + travel * t,
-                          top: MetroSwitch._inset,
-                          width: MetroSwitch._thumb,
-                          height: MetroSwitch._thumb,
-                          child: child!,
+                          left: _travel * _slide.value,
+                          top: 10,
+                          width: 20,
+                          height: 28,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: MetroTheme.of(context).background,
+                                width: 2,
+                              ),
+                            ),
+                            child: ColoredBox(color: ink),
+                          ),
                         ),
                       ],
                     ),
-                  );
-                },
-                child: ColoredBox(color: widget.thumbColor),
+                  ),
+                ),
               ),
             ],
           ),

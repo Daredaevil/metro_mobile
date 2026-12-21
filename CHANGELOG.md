@@ -1,3 +1,11 @@
+## Unreleased
+
+* Added MetroApp, MetroTheme, MetroScaffold and a picker for the 20 Windows Phone accents. The gallery remembers the background, accent and Start photo setting.
+* Updated typography with bundled Selawik fonts and refined controls, dialogs, pickers and page transitions.
+* Added animated live tiles, People mosaics, tile editing, folders, parallax wallpaper and an alphabetical app list.
+* Added a simulated lock screen, Action Center, navigation keys, app switcher and messaging demo.
+* Added widget tests, screenshots and motion previews. The gallery runs inside the app and uses sample data.
+
 ## 0.3.0
 
 * Icons: home, edit, folder, download, upload, play, pause, list, grid, info, link, eye, bookmark, document, chevron, and chevron right. Drawn as simple strokes for this kit.

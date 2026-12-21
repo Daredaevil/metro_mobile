@@ -25,6 +25,7 @@ void main() {
                     Animation<double> secondary,
                   ) {
                     return MetroPivot(
+                      appName: 'Metro',
                       onChanged: settled.add,
                       items: const [
                         MetroPivotItem(title: 'To', child: Text('ada')),
@@ -46,9 +47,13 @@ void main() {
       expect(find.text('To'), findsNothing);
 
       final active = tester.widget<Text>(find.text('to'));
+      final name = find.text('METRO');
+      final origin = tester.getTopLeft(name);
+      expect(origin.dx, 12);
+      expect(active.style!.fontFamily, 'packages/metro_mobile/Selawik');
       final next = tester.widget<Text>(find.text('recent photographs'));
-      expect(active.style!.fontWeight, FontWeight.w200);
-      expect(active.style!.fontSize, 72);
+      expect(active.style!.fontWeight, FontWeight.w300);
+      expect(active.style!.fontSize, 56);
       expect(active.style!.color, const Color(0xFFFFFFFF));
       expect(next.style!.color, isNot(const Color(0xFFFFFFFF)));
 
@@ -65,6 +70,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(settled, [1]);
+      expect(tester.getTopLeft(name), origin);
       expect(
         tester.getTopLeft(find.text('recent photographs')).dx,
         closeTo(12, 1),

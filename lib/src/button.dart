@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 import 'fonts.dart';
 
 /// A flat text command. There is no box around the word.
 ///
-/// [primary] draws the word in cobalt. Otherwise the word is white.
+/// [primary] draws the word in the accent text color.
 class MetroButton extends StatelessWidget {
   /// Command titled [label].
   const MetroButton({
@@ -21,17 +21,17 @@ class MetroButton extends StatelessWidget {
   /// Called when the word is tapped. Null leaves it inert.
   final VoidCallback? onPressed;
 
-  /// Cobalt when true, white otherwise.
+  /// Use the accent for this command.
   final bool primary;
 
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final color = !enabled
-        ? const Color(0xFF808080)
+        ? MetroTheme.of(context).disabled
         : primary
-        ? metroAccent
-        : const Color(0xFFFFFFFF);
+        ? MetroTheme.primaryLabel(context)
+        : MetroTheme.of(context).foreground;
     return Semantics(
       button: enabled,
       label: label,
@@ -45,12 +45,7 @@ class MetroButton extends StatelessWidget {
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.clip,
-            style: metroText(
-              size: 20,
-              weight: FontWeight.w300,
-              color: color,
-              height: 1.1,
-            ),
+            style: MetroTypography.control.style(color),
           ),
         ),
       ),

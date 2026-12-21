@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:metro_mobile/metro_mobile.dart';
 
 void main() {
-  testWidgets('switch slides a square thumb and turns the track accent', (
+  testWidgets('switch slides a tall thumb and turns the track accent', (
     WidgetTester tester,
   ) async {
     var on = false;
@@ -35,13 +35,14 @@ void main() {
     await pump();
     expect(find.text('live tile'), findsOneWidget);
     final label = tester.widget<Text>(find.text('live tile'));
-    expect(label.style!.fontWeight, FontWeight.w200);
+    expect(label.style!.fontWeight, FontWeight.w400);
 
     await tester.tap(find.text('live tile'));
     await pump();
     await tester.pumpAndSettle();
 
     expect(on, isTrue);
+    expect(find.text('On'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (Widget widget) => widget is ColoredBox && widget.color == metroAccent,
@@ -55,7 +56,15 @@ void main() {
               widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
         ),
       ),
-      const Size(22, 22),
+      const Size(16, 24),
     );
+    final thumb = find.byWidgetPredicate(
+      (w) => w is ColoredBox && w.color == const Color(0xFFFFFFFF),
+    );
+    await tester.drag(thumb, const Offset(-44, 0));
+    await pump();
+    await tester.pumpAndSettle();
+    expect(on, isFalse);
+    expect(find.text('Off'), findsOneWidget);
   });
 }

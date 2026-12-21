@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 import 'fonts.dart';
 
 /// One page of a [MetroTabs] strip.
@@ -47,7 +47,6 @@ class MetroTabs extends StatefulWidget {
 
 class _MetroTabsState extends State<MetroTabs>
     with SingleTickerProviderStateMixin {
-  static const double _size = 20;
   static const double _gap = 22;
 
   late final AnimationController _move;
@@ -87,12 +86,7 @@ class _MetroTabsState extends State<MetroTabs>
   }
 
   TextStyle _style(Color color) {
-    return metroText(
-      size: _size,
-      weight: FontWeight.w300,
-      color: color,
-      height: 1.1,
-    );
+    return MetroTypography.control.style(color);
   }
 
   @override
@@ -102,7 +96,12 @@ class _MetroTabsState extends State<MetroTabs>
     final labels = [for (final tab in widget.tabs) tab.label.toLowerCase()];
     final widths = [
       for (final label in labels)
-        _width(label, _style(const Color(0xFFFFFFFF)), scaler, direction),
+        _width(
+          label,
+          _style(MetroTheme.of(context).foreground),
+          scaler,
+          direction,
+        ),
     ];
     final t = Curves.easeOutCubic.transform(_move.value.clamp(0.0, 1.0));
     final fromLeft = _left(_from, widths);
@@ -137,7 +136,7 @@ class _MetroTabsState extends State<MetroTabs>
                             overflow: TextOverflow.clip,
                             style: _style(
                               i == _index
-                                  ? const Color(0xFFFFFFFF)
+                                  ? MetroTheme.of(context).foreground
                                   : const Color(0xFF808080),
                             ),
                           ),
@@ -152,7 +151,7 @@ class _MetroTabsState extends State<MetroTabs>
                 bottom: 0,
                 width: barWidth,
                 height: 2,
-                child: const ColoredBox(color: metroAccent),
+                child: ColoredBox(color: MetroTheme.of(context).accentColor),
               ),
             ],
           ),

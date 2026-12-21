@@ -1,8 +1,9 @@
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
 import 'fonts.dart';
 
-/// An icon command on the left side of a [MetroPage] bar.
+/// An outlined icon command in the centre of a [MetroPage] bar.
 class MetroCommand {
   /// A flat [icon] with a semantics [label].
   const MetroCommand({required this.icon, required this.label, this.onPressed});
@@ -10,7 +11,7 @@ class MetroCommand {
   /// Glyph shown in the bar.
   final Widget icon;
 
-  /// Spoken name of the command.
+  /// Command name, also shown when the bar expands.
   final String label;
 
   /// Called when the icon is tapped.
@@ -31,7 +32,7 @@ class MetroMenuItem {
 
 /// A phone page with an application bar along the bottom.
 ///
-/// [actions] are flat icons packed on the left. When [menu] is not empty, an
+/// [actions] are centred ringed icons. When [menu] is not empty, an
 /// ellipsis sits on the right and opens those items as text rows above the
 /// icons. The menu covers the page; the page itself does not move.
 class MetroPage extends StatefulWidget {
@@ -41,8 +42,8 @@ class MetroPage extends StatefulWidget {
     required this.body,
     this.actions = const <MetroCommand>[],
     this.menu = const <MetroMenuItem>[],
-    this.background = const Color(0xFF000000),
-    this.foreground = const Color(0xFFFFFFFF),
+    this.background = MetroColors.background,
+    this.foreground = MetroColors.foreground,
   });
 
   /// Content above the bar.
@@ -105,7 +106,7 @@ class _MetroPageState extends State<MetroPage>
   Widget build(BuildContext context) {
     final showMenu = widget.menu.isNotEmpty;
     return ColoredBox(
-      color: widget.background,
+      color: widget.background.resolveMetro(context),
       child: Stack(
         children: [
           Positioned.fill(
@@ -123,7 +124,7 @@ class _MetroPageState extends State<MetroPage>
               builder: (BuildContext context, Widget? child) {
                 final revealed = Curves.easeOutCubic.transform(_menu.value);
                 return ColoredBox(
-                  color: widget.background,
+                  color: widget.background.resolveMetro(context),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -137,9 +138,9 @@ class _MetroPageState extends State<MetroPage>
                         ),
                       _IconRow(
                         actions: widget.actions,
-                        foreground: widget.foreground,
+                        foreground: widget.foreground.resolveMetro(context),
                         showMenu: showMenu,
-                        menuOpen: _menu.value > 0.5,
+                        reveal: revealed,
                         onMenu: _toggle,
                       ),
                     ],
@@ -152,7 +153,7 @@ class _MetroPageState extends State<MetroPage>
                   for (final item in widget.menu)
                     _MenuRow(
                       label: item.label,
-                      color: widget.foreground,
+                      color: widget.foreground.resolveMetro(context),
                       onPressed: () => _choose(item),
                     ),
                 ],
@@ -170,15 +171,63 @@ class _IconRow extends StatelessWidget {
     required this.actions,
     required this.foreground,
     required this.showMenu,
-    required this.menuOpen,
+    required this.reveal,
     required this.onMenu,
   });
 
   final List<MetroCommand> actions;
   final Color foreground;
   final bool showMenu;
-  final bool menuOpen;
+  final double reveal;
   final VoidCallback onMenu;
+
+  Widget _command(MetroCommand action) => _Pressable(
+    label: action.label,
+    onPressed: action.onPressed,
+    child: SizedBox(
+      width: 72,
+      height: MetroPage.barHeight,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Transform.translate(
+            offset: Offset(0, -9 * reveal),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: foreground, width: 2),
+              ),
+              padding: const EdgeInsets.all(4),
+              child: FittedBox(fit: BoxFit.scaleDown, child: action.icon),
+            ),
+          ),
+          if (reveal > 0)
+            Positioned(
+              bottom: 2,
+              height: 20,
+              left: 2,
+              right: 2,
+              child: ExcludeSemantics(
+                child: Opacity(
+                  opacity: reveal,
+                  child: Center(
+                    child: Text(
+                      action.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MetroTypography.caption.style(foreground),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -186,21 +235,19 @@ class _IconRow extends StatelessWidget {
       height: MetroPage.barHeight,
       child: Row(
         children: [
-          for (final action in actions)
-            _Pressable(
-              label: action.label,
-              onPressed: action.onPressed,
-              child: SizedBox(
-                width: 56,
-                height: MetroPage.barHeight,
-                child: Center(child: action.icon),
-              ),
+          if (showMenu) const SizedBox(width: 56),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final action in actions) Flexible(child: _command(action)),
+              ],
             ),
-          const Spacer(),
+          ),
           if (showMenu)
             _Pressable(
               label: 'more',
-              selected: menuOpen,
+              selected: reveal > 0.5,
               onPressed: onMenu,
               child: SizedBox(
                 width: 56,
@@ -241,12 +288,7 @@ class _MenuRow extends StatelessWidget {
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.clip,
-              style: metroText(
-                size: 20,
-                weight: FontWeight.w300,
-                color: color,
-                height: 1.1,
-              ),
+              style: MetroTypography.control.style(color),
             ),
           ),
         ),
@@ -319,12 +361,10 @@ class _PressableState extends State<_Pressable> {
         onTapDown: widget.onPressed == null
             ? null
             : (_) => setState(() => _down = true),
+        onTap: widget.onPressed,
         onTapUp: widget.onPressed == null
             ? null
-            : (_) {
-                setState(() => _down = false);
-                widget.onPressed?.call();
-              },
+            : (_) => setState(() => _down = false),
         onTapCancel: widget.onPressed == null
             ? null
             : () => setState(() => _down = false),

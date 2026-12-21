@@ -86,6 +86,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('saved'), findsOneWidget);
     expect(find.text('kept on this phone'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('saved')).dy, lessThan(40));
+    expect(
+      tester.getCenter(find.text('ok')).dy,
+      tester.getCenter(find.text('cancel')).dy,
+    );
 
     await tester.tap(find.text('ok'));
     await tester.pumpAndSettle();

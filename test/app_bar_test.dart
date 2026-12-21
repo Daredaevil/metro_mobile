@@ -44,11 +44,14 @@ void main() {
 
     expect(find.bySemanticsLabel('new'), findsOneWidget);
     expect(find.bySemanticsLabel('more'), findsOneWidget);
+    expect(find.text('new'), findsNothing);
     expect(find.text('select'), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('more'));
     await tester.pumpAndSettle();
 
+    expect(find.text('new'), findsOneWidget);
+    expect(find.bySemanticsLabel('new'), findsOneWidget);
     expect(find.text('select'), findsOneWidget);
     final menuTop = tester.getTopLeft(find.text('select')).dy;
     final iconTop = tester.getTopLeft(find.bySemanticsLabel('new')).dy;
@@ -58,6 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(selected, 1);
+    expect(find.text('new'), findsNothing);
     expect(find.text('select'), findsNothing);
   });
 }

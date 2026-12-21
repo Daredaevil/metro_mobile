@@ -3,7 +3,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
 import 'fonts.dart';
+import 'navigation.dart';
+import 'start_wallpaper.dart';
 
 /// Start-screen size. A wide tile is two medium tiles across, and a medium
 /// tile is two small tiles across.
@@ -16,6 +19,7 @@ enum MetroTileKind { iconic, flip, cycle }
 class MetroTileFace {
   /// A flat face. [title] sits along the bottom on a medium or wide tile.
   const MetroTileFace({
+    this.content,
     this.title,
     this.detail,
     this.count,
@@ -26,6 +30,9 @@ class MetroTileFace {
 
   /// Short name along the bottom.
   final String? title;
+
+  /// Edge-to-edge artwork behind the label on medium and wide tiles.
+  final Widget? content;
 
   /// Gray line under [title].
   final String? detail;
@@ -46,7 +53,7 @@ class MetroTileFace {
 /// A Lumia start tile.
 ///
 /// [MetroTileKind.iconic] shows a count and a title. [MetroTileKind.flip]
-/// turns to the next face. [MetroTileKind.cycle] fades to the next face.
+/// turns to the next face. [MetroTileKind.cycle] slides to the next face.
 /// The turn waits [interval], then eases out. A small tile shows its icon
 /// or count and does not turn.
 ///
@@ -59,6 +66,7 @@ class MetroTile extends StatefulWidget {
     required this.size,
     this.kind = MetroTileKind.iconic,
     this.faces = const <MetroTileFace>[],
+    this.content,
     this.title,
     this.detail,
     this.count,
@@ -67,7 +75,8 @@ class MetroTile extends StatefulWidget {
     this.foreground = const Color(0xFFFFFFFF),
     this.interval = const Duration(seconds: 5),
     this.onPressed,
-  });
+    this.destination,
+  }) : assert(destination == null || onPressed == null);
 
   /// Small, medium, or wide.
   final MetroTileSize size;
@@ -80,6 +89,9 @@ class MetroTile extends StatefulWidget {
 
   /// Iconic title.
   final String? title;
+
+  /// Edge-to-edge artwork behind the label on medium and wide tiles.
+  final Widget? content;
 
   /// Iconic gray line.
   final String? detail;
@@ -99,11 +111,41 @@ class MetroTile extends StatefulWidget {
   /// How long a face stays before the next turn.
   final Duration interval;
 
+  /// Page to open with a staggered grid launch. Mutually exclusive with onPressed.
+  final WidgetBuilder? destination;
+
   /// Called when the tile is tapped.
   final VoidCallback? onPressed;
 
+  /// Preserve the identity, faces and launch action during a Start edit.
+  MetroTile withSize(MetroTileSize size) => MetroTile(
+    key: key,
+    size: size,
+    kind: kind,
+    faces: faces,
+    title: title,
+    detail: detail,
+    count: count,
+    icon: icon,
+    content: content,
+    background: background,
+    foreground: foreground,
+    interval: interval,
+    onPressed: onPressed,
+    destination: destination,
+  );
+
   @override
   State<MetroTile> createState() => _MetroTileState();
+}
+
+/// Grid setting for ambient updates, independent of press and edit motion.
+class TileActivity extends InheritedWidget {
+  const TileActivity({super.key, required this.enabled, required super.child});
+  final bool enabled;
+  @override
+  bool updateShouldNotify(TileActivity oldWidget) =>
+      oldWidget.enabled != enabled;
 }
 
 class _MetroTileState extends State<MetroTile>
@@ -113,7 +155,7 @@ class _MetroTileState extends State<MetroTile>
   late final AnimationController _motion;
   Timer? _hold;
   int _index = 0;
-  bool _armed = false;
+  bool _enabled = false;
 
   @override
   void initState() {
@@ -128,17 +170,25 @@ class _MetroTileState extends State<MetroTile>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_armed) return;
-    _armed = true;
+    final enabled =
+        (context.dependOnInheritedWidgetOfExactType<TileActivity>()?.enabled ??
+            true) &&
+        TickerMode.valuesOf(context).enabled &&
+        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    if (enabled == _enabled) return;
+    _enabled = enabled;
+    if (!enabled) _motion.reset();
     _arm();
   }
 
   @override
   void didUpdateWidget(MetroTile oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.onPressed == null && widget.destination == null) _press = null;
     final faces = _faces;
     if (_index >= faces.length) _index = 0;
-    if (oldWidget.kind != widget.kind ||
+    if (oldWidget.faces.length != widget.faces.length ||
+        oldWidget.kind != widget.kind ||
         oldWidget.interval != widget.interval ||
         oldWidget.size != widget.size) {
       _motion.value = 0;
@@ -157,6 +207,7 @@ class _MetroTileState extends State<MetroTile>
     if (widget.kind == MetroTileKind.iconic || widget.faces.isEmpty) {
       return <MetroTileFace>[
         MetroTileFace(
+          content: widget.content,
           title: widget.title,
           detail: widget.detail,
           count: widget.count,
@@ -173,7 +224,7 @@ class _MetroTileState extends State<MetroTile>
     if (widget.size == MetroTileSize.small) return false;
     if (widget.kind == MetroTileKind.iconic) return false;
     if (_faces.length < 2) return false;
-    return !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    return _enabled;
   }
 
   void _arm() {
@@ -188,7 +239,7 @@ class _MetroTileState extends State<MetroTile>
   void _onStatus(AnimationStatus status) {
     if (status != AnimationStatus.completed || !mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || !_motion.isCompleted) return;
       final count = _faces.length;
       if (count < 2) return;
       _index = (_index + 1) % count;
@@ -198,35 +249,67 @@ class _MetroTileState extends State<MetroTile>
     });
   }
 
+  Offset? _press;
+
+  void _open() {
+    final target = context.findAncestorWidgetOfExactType<TileLaunchTarget>();
+    final builder = widget.destination!;
+    if (target != null) {
+      target.launch(builder);
+    } else {
+      Navigator.of(context).push(MetroPageRoute<void>(builder: builder));
+    }
+  }
+
+  void _pressAt(TapDownDetails details) {
+    final size = context.size!;
+    if (size.isEmpty) return;
+    final local = details.localPosition;
+    setState(() {
+      _press = Offset(
+        2 * local.dx / size.width - 1,
+        2 * local.dy / size.height - 1,
+      );
+    });
+  }
+
+  void _release() => setState(() => _press = null);
+
   @override
   Widget build(BuildContext context) {
     final faces = _faces;
-    final index = _index.clamp(0, faces.length - 1);
+    final index = widget.size == MetroTileSize.small
+        ? 0
+        : _index.clamp(0, faces.length - 1);
     final next = faces.length < 2 ? index : (index + 1) % faces.length;
     final turning = _motion.value;
     final Widget shown;
     if (!_live || turning == 0) {
       shown = _Face(face: faces[index], size: widget.size);
     } else if (widget.kind == MetroTileKind.cycle) {
+      final offset = Curves.easeInOutCubic.transform(turning);
       shown = Stack(
         fit: StackFit.expand,
         children: [
-          _Face(face: faces[index], size: widget.size),
-          Opacity(
-            opacity: Curves.easeOutCubic.transform(turning),
+          FractionalTranslation(
+            translation: Offset(0, -offset),
+            child: _Face(face: faces[index], size: widget.size),
+          ),
+          FractionalTranslation(
+            translation: Offset(0, 1 - offset),
             child: _Face(face: faces[next], size: widget.size),
           ),
         ],
       );
     } else {
-      final angle = turning * math.pi;
+      final angle = Curves.easeInOut.transform(turning) * math.pi;
       final back = turning >= 0.5;
       final shownAngle = back ? angle - math.pi : angle;
       shown = Transform(
         alignment: Alignment.center,
         transform: Matrix4.identity()
           ..setEntry(3, 2, 0.0014)
-          ..rotateY(shownAngle),
+          ..rotateX(-shownAngle),
         child: _Face(
           face: back ? faces[next] : faces[index],
           size: widget.size,
@@ -234,15 +317,39 @@ class _MetroTileState extends State<MetroTile>
       );
     }
 
+    final interactive = widget.onPressed != null || widget.destination != null;
+    final tilt = interactive && !MediaQuery.disableAnimationsOf(context);
+    final press = _press;
+    final transform = Matrix4.identity();
+    if (press != null && tilt) {
+      transform
+        ..setEntry(3, 2, 0.0012)
+        ..rotateX(press.dy * 0.12)
+        ..rotateY(-press.dx * 0.12)
+        ..scaleByDouble(0.965, 0.965, 1, 1);
+    }
+
+    final face = TickerMode(enabled: _enabled, child: shown);
     final label = faces[index].title ?? faces[index].count;
     return ClipRect(
       child: Semantics(
-        button: widget.onPressed != null,
+        button: interactive,
         label: label,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: widget.onPressed,
-          child: SizedBox.expand(child: shown),
+          onTap: widget.destination == null ? widget.onPressed : _open,
+          onTapDown: tilt ? _pressAt : null,
+          onTapUp: tilt ? (_) => _release() : null,
+          onTapCancel: tilt ? _release : null,
+          child: tilt
+              ? AnimatedContainer(
+                  duration: Duration(milliseconds: press == null ? 150 : 65),
+                  curve: Curves.easeOutCubic,
+                  transformAlignment: Alignment.center,
+                  transform: transform,
+                  child: SizedBox.expand(child: face),
+                )
+              : SizedBox.expand(child: face),
         ),
       ),
     );
@@ -257,11 +364,29 @@ class _Face extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: face.background,
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: size == MetroTileSize.small ? _small() : _large(),
+    final window = face.background.a < 1
+        ? StartWallpaper.window(context)
+        : null;
+    final fill =
+        window != null && identical(face.background, MetroColors.startTile)
+        ? const Color(0x37000000)
+        : face.background.resolveMetro(context);
+    return MetroTheme(
+      data: MetroTheme.of(context).copyWith(brightness: Brightness.dark),
+      child: ColoredBox(
+        color: fill,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (window != null) ...[window, ColoredBox(color: fill)],
+            if (size != MetroTileSize.small && face.content != null)
+              face.content!,
+            Padding(
+              padding: const EdgeInsets.all(9),
+              child: size == MetroTileSize.small ? _small() : _large(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -269,18 +394,22 @@ class _Face extends StatelessWidget {
   Widget _small() {
     final count = face.count;
     if (face.icon != null) return Center(child: face.icon);
+    if (count == null && face.title != null) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          face.title!,
+          style: MetroTypography.secondary.style(face.foreground),
+        ),
+      );
+    }
     return Center(
       child: Text(
         count ?? '',
         maxLines: 1,
         softWrap: false,
         overflow: TextOverflow.clip,
-        style: metroText(
-          size: 20,
-          weight: FontWeight.w200,
-          color: face.foreground,
-          height: 1,
-        ),
+        style: MetroTypography.control.style(face.foreground),
       ),
     );
   }
@@ -292,33 +421,41 @@ class _Face extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (face.icon != null) face.icon!,
-        const Spacer(),
-        if (count != null)
-          Text(
-            count,
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.clip,
-            style: metroText(
-              size: size == MetroTileSize.wide ? 48 : 36,
-              weight: FontWeight.w200,
-              color: face.foreground,
-              height: 1,
+        Expanded(
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (face.icon != null && face.content == null)
+                    Transform.scale(scale: 1.45, child: face.icon!),
+                  if (face.icon != null && count != null)
+                    const SizedBox(width: 14),
+                  if (count != null)
+                    Text(
+                      count,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.clip,
+                      style:
+                          (size == MetroTileSize.wide
+                                  ? MetroTypography.wideTileCount
+                                  : MetroTypography.tileCount)
+                              .style(face.foreground),
+                    ),
+                ],
+              ),
             ),
           ),
+        ),
         if (title != null)
           Text(
             title,
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.clip,
-            style: metroText(
-              size: 18,
-              weight: FontWeight.w300,
-              color: face.foreground,
-              height: 1.1,
-            ),
+            style: MetroTypography.secondary.style(face.foreground),
           ),
         if (detail != null)
           Text(
@@ -326,12 +463,7 @@ class _Face extends StatelessWidget {
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.clip,
-            style: metroText(
-              size: 14,
-              weight: FontWeight.w300,
-              color: const Color(0xB3FFFFFF),
-              height: 1.2,
-            ),
+            style: MetroTypography.caption.style(const Color(0xB3FFFFFF)),
           ),
       ],
     );

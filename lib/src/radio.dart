@@ -1,10 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 import 'fonts.dart';
 
-/// One choice in a group. The label sits on the left. A circle sits on the
-/// right, and a cobalt disc fills it when [value] matches [groupValue].
+/// One choice in a group. A leading circle fills with a cobalt disc when [value] matches [groupValue].
 class MetroRadio<T> extends StatelessWidget {
   /// Choice titled [label]. Tapping reports [value] through [onChanged].
   const MetroRadio({
@@ -13,11 +12,11 @@ class MetroRadio<T> extends StatelessWidget {
     required this.value,
     required this.groupValue,
     this.onChanged,
-    this.color = metroAccent,
-    this.labelColor = const Color(0xFFFFFFFF),
+    this.color = MetroColors.accent,
+    this.labelColor = MetroColors.foreground,
   });
 
-  /// Text on the left.
+  /// Text beside the mark.
   final String label;
 
   /// Value this choice represents.
@@ -44,7 +43,7 @@ class MetroRadio<T> extends StatelessWidget {
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: selected,
-      label: label,
+
       enabled: enabled,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -53,24 +52,27 @@ class MetroRadio<T> extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
           child: Row(
             children: [
+              CustomPaint(
+                size: const Size.square(_box),
+                painter: _RadioMark(
+                  selected: selected,
+                  color: color.resolveMetro(context),
+                  ink: MetroTheme.of(context).foreground,
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.clip,
-                  style: metroText(
-                    size: 24,
-                    weight: FontWeight.w200,
-                    color: enabled ? labelColor : const Color(0xFF808080),
-                    height: 1.1,
+                  style: MetroTypography.control.style(
+                    enabled
+                        ? labelColor.resolveMetro(context)
+                        : const Color(0xFF808080),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              CustomPaint(
-                size: const Size.square(_box),
-                painter: _RadioMark(selected: selected, color: color),
               ),
             ],
           ),
@@ -81,7 +83,12 @@ class MetroRadio<T> extends StatelessWidget {
 }
 
 class _RadioMark extends CustomPainter {
-  const _RadioMark({required this.selected, required this.color});
+  const _RadioMark({
+    required this.selected,
+    required this.color,
+    required this.ink,
+  });
+  final Color ink;
 
   final bool selected;
   final Color color;
@@ -90,7 +97,7 @@ class _RadioMark extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final ring = Paint()
-      ..color = const Color(0xFFFFFFFF)
+      ..color = ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     canvas.drawCircle(center, size.width / 2 - 1, ring);
@@ -101,6 +108,8 @@ class _RadioMark extends CustomPainter {
 
   @override
   bool shouldRepaint(_RadioMark oldDelegate) {
-    return oldDelegate.selected != selected || oldDelegate.color != color;
+    return oldDelegate.ink != ink ||
+        oldDelegate.selected != selected ||
+        oldDelegate.color != color;
   }
 }

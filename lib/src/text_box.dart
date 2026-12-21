@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 import 'fonts.dart';
 
 /// A single-line text box with a flat rectangular outline.
 ///
-/// The border is gray, and turns [metroAccent] while the field is focused.
+/// The border is gray, and turns the accent while the field is focused.
 class MetroTextBox extends StatefulWidget {
   /// A field with optional [placeholder] text. [controller] and [focusNode]
   /// are kept for the life of the field.
@@ -79,7 +79,9 @@ class _MetroTextBoxState extends State<MetroTextBox> {
   @override
   Widget build(BuildContext context) {
     final placeholder = widget.placeholder;
-    final border = _focus.hasFocus ? metroAccent : const Color(0xFF808080);
+    final border = _focus.hasFocus
+        ? MetroTheme.of(context).accentColor
+        : const Color(0xFF808080);
     return Semantics(
       textField: true,
       label: placeholder,
@@ -102,11 +104,8 @@ class _MetroTextBoxState extends State<MetroTextBox> {
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.clip,
-                      style: metroText(
-                        size: 20,
-                        weight: FontWeight.w300,
-                        color: const Color(0xFF808080),
-                        height: 1.2,
+                      style: MetroTypography.body.style(
+                        const Color(0xFF808080),
                       ),
                     ),
                   ),
@@ -115,16 +114,14 @@ class _MetroTextBoxState extends State<MetroTextBox> {
                   child: EditableText(
                     controller: _controller,
                     focusNode: _focus,
-                    style: metroText(
-                      size: 20,
-                      weight: FontWeight.w300,
-                      color: const Color(0xFFFFFFFF),
-                      height: 1.2,
+                    style: MetroTypography.body.style(
+                      MetroTheme.of(context).foreground,
                     ),
-                    cursorColor: metroAccent,
+                    cursorColor: MetroTheme.of(context).accentColor,
                     backgroundCursorColor: const Color(0xFF808080),
                     cursorWidth: 2,
-                    selectionColor: const Color(0x590050EF),
+                    selectionColor: MetroTheme.of(context).accentColor
+                        .withAlpha(89),
                     obscureText: widget.obscure,
                     maxLines: 1,
                     keyboardType: TextInputType.text,

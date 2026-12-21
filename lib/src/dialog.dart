@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'button.dart';
+import 'theme.dart';
 import 'fonts.dart';
 
 /// A text action in a [showMetroDialog].
@@ -14,23 +14,26 @@ class MetroDialogAction<T> {
   /// Value returned when this action is chosen.
   final T? value;
 
-  /// Cobalt when true, white otherwise.
+  /// Fill the action with the active accent when true.
   final bool primary;
 }
 
-/// Opens a sharp dialog. The page behind it dims. The dialog leaves only
-/// when an action is chosen.
+/// Slides a full-width message panel down from the top of the phone.
 Future<T?> showMetroDialog<T>({
   required BuildContext context,
   required String title,
   String? message,
   required List<MetroDialogAction<T>> actions,
 }) {
+  final themes = InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context, rootNavigator: true).context,
+  );
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: false,
     barrierLabel: title,
-    barrierColor: const Color(0xCC000000),
+    barrierColor: const Color(0x99000000),
     transitionDuration: const Duration(milliseconds: 180),
     pageBuilder:
         (
@@ -38,27 +41,25 @@ Future<T?> showMetroDialog<T>({
           Animation<double> animation,
           Animation<double> secondary,
         ) {
-          return _MetroDialog<T>(
-            title: title,
-            message: message,
-            actions: actions,
+          return themes.wrap(
+            _MetroDialog<T>(title: title, message: message, actions: actions),
           );
         },
-    transitionBuilder:
-        (
-          BuildContext context,
-          Animation<double> animation,
-          Animation<double> secondary,
-          Widget child,
-        ) {
-          return FadeTransition(
-            opacity: CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-            ),
-            child: child,
-          );
-        },
+    transitionBuilder: (context, animation, secondary, child) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        return Align(alignment: Alignment.topCenter, child: child);
+      }
+      return Align(
+        alignment: Alignment.topCenter,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, -1),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
+          child: child,
+        ),
+      );
+    },
   );
 }
 
@@ -76,60 +77,122 @@ class _MetroDialog<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final message = this.message;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: const Color(0xFF000000),
-            border: Border.all(color: const Color(0xFFFFFFFF), width: 2),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+    return Align(
+      heightFactor: 1,
+      alignment: Alignment.topCenter,
+      child: ColoredBox(
+        color: MetroTheme.of(context).surface,
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                Semantics(
+                  namesRoute: true,
+                  header: true,
                   child: Text(
                     title,
-                    style: metroText(
-                      size: 28,
-                      weight: FontWeight.w200,
-                      color: const Color(0xFFFFFFFF),
-                      height: 1.1,
+                    style: MetroTypography.title.style(
+                      MetroTheme.of(context).foreground,
                     ),
                   ),
                 ),
                 if (message != null) ...[
                   const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      message,
-                      style: metroText(
-                        size: 18,
-                        weight: FontWeight.w300,
-                        color: const Color(0xFF808080),
-                        height: 1.3,
-                      ),
+                  Text(
+                    message,
+                    style: MetroTypography.body.style(
+                      MetroTheme.of(context).foreground,
                     ),
                   ),
                 ],
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    for (final action in actions)
-                      MetroButton(
-                        label: action.label,
-                        primary: action.primary,
-                        onPressed: () =>
-                            Navigator.of(context).pop(action.value),
-                      ),
-                  ],
+                const SizedBox(height: 24),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns =
+                        actions.length == 2 &&
+                            constraints.maxWidth >= 280 &&
+                            MediaQuery.textScalerOf(context).scale(18) <= 24
+                        ? 2
+                        : 1;
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 10,
+                      children: [
+                        for (final action in actions)
+                          SizedBox(
+                            width:
+                                (constraints.maxWidth - 12 * (columns - 1)) /
+                                columns,
+                            child: _DialogButton(
+                              label: action.label,
+                              primary: action.primary,
+                              onTap: () =>
+                                  Navigator.of(context).pop(action.value),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DialogButton extends StatefulWidget {
+  const _DialogButton({
+    required this.label,
+    required this.primary,
+    required this.onTap,
+  });
+  final String label;
+  final bool primary;
+  final VoidCallback onTap;
+
+  @override
+  State<_DialogButton> createState() => _DialogButtonState();
+}
+
+class _DialogButtonState extends State<_DialogButton> {
+  bool _down = false;
+  @override
+  Widget build(BuildContext context) {
+    final white = MetroTheme.of(context).foreground;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border.all(color: white, width: 2),
+            color: _down
+                ? white
+                : widget.primary
+                ? MetroTheme.of(context).accentColor
+                : null,
+          ),
+          child: Text(
+            widget.label,
+            textAlign: TextAlign.center,
+            style: MetroTypography.body.style(
+              _down
+                  ? MetroTheme.of(context).background
+                  : widget.primary
+                  ? MetroTheme.of(context).onAccent
+                  : white,
             ),
           ),
         ),

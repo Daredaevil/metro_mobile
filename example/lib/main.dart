@@ -1,36 +1,72 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:metro_mobile/metro_mobile.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  runApp(const MetroGallery());
+part 'phone.dart';
+part 'messaging.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences? settings;
+  try {
+    settings = await SharedPreferences.getInstance();
+  } catch (error) {
+    debugPrint('Theme storage unavailable: $error');
+  }
+  runApp(MetroGallery(settings: settings));
+}
+
+const _themeKey = 'startTheme.v1';
+
+MetroThemeData _restoreTheme(SharedPreferences? settings) {
+  final saved = settings?.get(_themeKey);
+  if (saved is! List || saved.length != 3) {
+    return const MetroThemeData.dark();
+  }
+  return MetroThemeData(
+    brightness: saved[0] == 'light' ? Brightness.light : Brightness.dark,
+    accent: MetroAccent.values.firstWhere(
+      (a) => a.name == saved[1],
+      orElse: () => MetroAccent.cobalt,
+    ),
+    showStartWallpaper: saved[2] != 'solid',
+  );
 }
 
 /// Phone gallery of the kit.
-class MetroGallery extends StatelessWidget {
-  const MetroGallery({super.key});
+class MetroGallery extends StatefulWidget {
+  const MetroGallery({super.key, this.settings});
+  final SharedPreferences? settings;
 
   @override
-  Widget build(BuildContext context) {
-    return WidgetsApp(
-      color: const Color(0xFF000000),
-      onGenerateRoute: (RouteSettings settings) {
-        return PageRouteBuilder<void>(
-          settings: settings,
-          pageBuilder:
-              (
-                BuildContext context,
-                Animation<double> animation,
-                Animation<double> secondary,
-              ) {
-                return const ColoredBox(
-                  color: Color(0xFF000000),
-                  child: SafeArea(child: _PivotGallery()),
-                );
-              },
-        );
-      },
-    );
+  State<MetroGallery> createState() => _MetroGalleryState();
+}
+
+class _MetroGalleryState extends State<MetroGallery> {
+  late MetroThemeData _theme = _restoreTheme(widget.settings);
+
+  Future<void> change(MetroThemeData value) async {
+    setState(() => _theme = value);
+    try {
+      final saved = await widget.settings?.setStringList(_themeKey, [
+        value.brightness.name,
+        value.accent.name,
+        value.showStartWallpaper ? 'photo' : 'solid',
+      ]);
+      if (saved == false) debugPrint('Could not save theme');
+    } catch (error) {
+      debugPrint('Could not save theme: $error');
+    }
   }
+
+  @override
+  Widget build(BuildContext context) => MetroApp(
+    title: 'Metro Mobile',
+    theme: _theme,
+    home: const SafeArea(child: _Phone()),
+  );
 }
 
 class _PivotGallery extends StatefulWidget {
@@ -42,6 +78,7 @@ class _PivotGallery extends StatefulWidget {
 
 class _PivotGalleryState extends State<_PivotGallery> {
   bool _liveTile = true;
+  List<MetroTile> _tiles = _homeTiles;
   bool _favorite = true;
   String _kind = 'photo';
   double _level = 0.62;
@@ -80,10 +117,14 @@ class _PivotGalleryState extends State<_PivotGallery> {
       menu: [
         MetroMenuItem('select', onPressed: _toggleSelect),
         MetroMenuItem('hub', onPressed: _openHub),
-        const MetroMenuItem('pin to start'),
+        MetroMenuItem(
+          'reset start',
+          onPressed: () => setState(() => _tiles = _homeTiles),
+        ),
         const MetroMenuItem('settings'),
       ],
       body: MetroPivot(
+        appName: 'metro mobile',
         items: [
           MetroPivotItem(title: 'home', child: _homePage()),
           MetroPivotItem(title: 'parts', child: _partsPage()),
@@ -99,7 +140,13 @@ class _PivotGalleryState extends State<_PivotGallery> {
   Widget _homePage() {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
-      children: const [MetroTileGrid(tiles: _homeTiles)],
+      children: [
+        MetroTileGrid(
+          live: _liveTile,
+          tiles: _tiles,
+          onChanged: (tiles) => setState(() => _tiles = tiles),
+        ),
+      ],
     );
   }
 
@@ -228,6 +275,50 @@ class _PivotGalleryState extends State<_PivotGallery> {
     return MetroListRow(
       title: title,
       subtitle: subtitle,
+      titleTag: title,
+      onPressed: () => Navigator.of(context).push(
+        MetroPageRoute<void>(
+          builder: (context) => MetroPage(
+            actions: [
+              MetroCommand(
+                icon: const MetroIcon(MetroIconKind.back),
+                label: 'back',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+            body: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(12),
+                children: [
+                  Text(
+                    'PEOPLE',
+                    style: MetroTypography.appName.style(
+                      MetroTheme.of(context).foreground,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Hero(
+                    tag: title,
+                    child: Text(
+                      title,
+                      style: MetroTypography.page.style(
+                        MetroTheme.of(context).foreground,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    subtitle,
+                    style: MetroTypography.body.style(
+                      MetroTheme.of(context).secondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
       selected: _selecting ? _picked.contains(title) : null,
       onSelected: (bool on) {
         setState(() {
@@ -336,40 +427,37 @@ class _PivotGalleryState extends State<_PivotGallery> {
 
   void _openHub() {
     Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        pageBuilder:
-            (
-              BuildContext context,
-              Animation<double> animation,
-              Animation<double> secondary,
-            ) {
-              return ColoredBox(
-                color: const Color(0xFF000000),
-                child: SafeArea(
-                  child: MetroPage(
-                    actions: [
-                      MetroCommand(
-                        icon: const MetroIcon(MetroIconKind.back),
-                        label: 'back',
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ],
-                    body: MetroHub(
-                      sections: [
-                        MetroHubSection(
-                          title: 'start',
-                          child: ListView(
-                            children: [MetroTileGrid(tiles: _homeTiles)],
-                          ),
-                        ),
-                        MetroHubSection(title: 'people', child: _peoplePage()),
-                        MetroHubSection(title: 'photos', child: _rows(_photos)),
-                      ],
-                    ),
+      MetroPageRoute<void>(
+        builder: (context) {
+          return ColoredBox(
+            color: MetroTheme.of(context).background,
+            child: SafeArea(
+              child: MetroPage(
+                actions: [
+                  MetroCommand(
+                    icon: const MetroIcon(MetroIconKind.back),
+                    label: 'back',
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
+                ],
+                body: MetroHub(
+                  sections: [
+                    MetroHubSection(
+                      title: 'start',
+                      child: ListView(
+                        children: [
+                          MetroTileGrid(tiles: _tiles, live: _liveTile),
+                        ],
+                      ),
+                    ),
+                    MetroHubSection(title: 'people', child: _peoplePage()),
+                    MetroHubSection(title: 'photos', child: _rows(_photos)),
+                  ],
                 ),
-              );
-            },
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -394,60 +482,187 @@ Widget _rows(List<(String, String)> rows) {
   );
 }
 
-const List<MetroTile> _homeTiles = <MetroTile>[
+WidgetBuilder _destination(String name, List<(String, String)> rows) {
+  return (context) => ColoredBox(
+    color: MetroTheme.of(context).background,
+    child: SafeArea(
+      child: MetroPage(
+        actions: [
+          MetroCommand(
+            icon: const MetroIcon(MetroIconKind.back),
+            label: 'back',
+            onPressed: () {
+              final nav = Navigator.of(context);
+              if (nav.canPop()) {
+                nav.pop();
+              } else {
+                context.findAncestorStateOfType<MetroTaskHostState>()?.start();
+              }
+            },
+          ),
+        ],
+        body: MetroPivot(
+          appName: name,
+          items: [
+            MetroPivotItem(
+              title: name == 'messages' ? 'threads' : name,
+              child: _rows(rows),
+            ),
+            MetroPivotItem(title: 'recent', child: _rows(_recent)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+final List<MetroTile> _homeTiles = <MetroTile>[
   MetroTile(
+    key: const ValueKey('messages'),
+    destination: _messaging,
     size: MetroTileSize.wide,
-    count: '8',
-    title: 'messages',
-    icon: MetroIcon(MetroIconKind.message),
-    background: metroAccent,
-  ),
-  MetroTile(
-    size: MetroTileSize.medium,
     kind: MetroTileKind.flip,
-    interval: Duration(seconds: 4),
-    faces: [
+    faces: const [
       MetroTileFace(
-        title: 'ada',
-        detail: 'writing',
-        background: Color(0xFF008A00),
+        title: 'messages',
+        count: '8',
+        icon: MetroIcon(MetroIconKind.message, size: 38),
+        background: MetroColors.accent,
       ),
       MetroTileFace(
-        title: 'grace',
-        detail: 'compiling',
-        background: Color(0xFF008A00),
+        title: 'Ada Lovelace',
+        detail: 'Are you on your way?',
+        icon: MetroIcon(MetroIconKind.message),
+        background: MetroColors.accent,
       ),
     ],
   ),
   MetroTile(
+    key: const ValueKey('people'),
+    destination: _destination('people', _online),
+    size: MetroTileSize.medium,
+    background: const Color(0xffda532c),
+    icon: const MetroIcon(MetroIconKind.contact),
+    content: Semantics(
+      label: 'People',
+      child: MetroPeopleMosaic(
+        portraits: [for (var i = 0; i < 16; i++) _Portrait(i)],
+      ),
+    ),
+  ),
+  MetroTile(
+    key: const ValueKey('photos'),
+    destination: _destination('photos', _photos),
     size: MetroTileSize.medium,
     kind: MetroTileKind.cycle,
-    interval: Duration(seconds: 4),
-    faces: [
-      MetroTileFace(title: 'camera roll', background: Color(0xFF5133AB)),
-      MetroTileFace(title: 'screenshots', background: Color(0xFFD24726)),
-      MetroTileFace(title: 'albums', background: metroAccent),
+    interval: const Duration(milliseconds: 3400),
+    faces: const [
+      MetroTileFace(
+        title: 'camera roll',
+        background: Color(0xff5133ab),
+        icon: MetroIcon(MetroIconKind.photo),
+        content: _Portrait(11),
+      ),
+      MetroTileFace(
+        title: 'albums',
+        background: MetroColors.accent,
+        icon: MetroIcon(MetroIconKind.photo),
+        content: _Portrait(2),
+      ),
+      MetroTileFace(
+        title: 'photos',
+        background: MetroColors.accent,
+        icon: MetroIcon(MetroIconKind.photo),
+        content: _Portrait(4),
+      ),
     ],
   ),
   MetroTile(
+    key: const ValueKey('mail'),
+    destination: _destination('mail', const [
+      ('inbox', '8 unread'),
+      ('drafts', '3 saved'),
+    ]),
     size: MetroTileSize.small,
-    icon: MetroIcon(MetroIconKind.mail),
-    background: Color(0xFF00ABA9),
+    title: 'mail',
+    count: '8',
+    icon: const MetroIcon(MetroIconKind.mail),
+    background: const Color(0xFF00ABA9),
   ),
   MetroTile(
+    key: const ValueKey('calls'),
+    destination: _destination('calls', _recent),
     size: MetroTileSize.small,
+    title: 'calls',
     count: '3',
-    background: Color(0xFFD24726),
+    background: const Color(0xFFD24726),
   ),
   MetroTile(
+    key: const ValueKey('clock'),
+    destination: _destination('alarms', const [
+      ('07:00', 'weekdays'),
+      ('08:00', 'weekends'),
+    ]),
     size: MetroTileSize.small,
-    icon: MetroIcon(MetroIconKind.calendar),
-    background: Color(0xFF5133AB),
+    title: 'alarms',
+    icon: const MetroIcon(MetroIconKind.clock),
+    background: const Color(0xff5133ab),
   ),
   MetroTile(
+    key: const ValueKey('pictures'),
+    destination: _destination('pictures', _photos),
     size: MetroTileSize.small,
-    icon: MetroIcon(MetroIconKind.photo),
-    background: Color(0xFF008A00),
+    title: 'pictures',
+    icon: const MetroIcon(MetroIconKind.photo),
+    background: const Color(0xFF008A00),
+  ),
+  MetroTile(
+    key: const ValueKey('calendar'),
+    destination: _destination('calendar', const [
+      ('today', '08:30  coffee'),
+      ('tomorrow', '11:00  design review'),
+    ]),
+    size: MetroTileSize.medium,
+    kind: MetroTileKind.flip,
+    interval: const Duration(milliseconds: 6800),
+    faces: const [
+      MetroTileFace(
+        title: 'coffee',
+        detail: 'today',
+        count: '08:30',
+        background: Color(0xff5133ab),
+      ),
+      MetroTileFace(
+        title: 'design review',
+        detail: 'tomorrow',
+        count: '11:00',
+        background: Color(0xff5133ab),
+      ),
+    ],
+  ),
+  MetroTile(
+    key: const ValueKey('weather'),
+    destination: _destination('weather', const [
+      ('today', '28° · sunny'),
+      ('tomorrow', '26° · cloudy'),
+    ]),
+    size: MetroTileSize.medium,
+    kind: MetroTileKind.cycle,
+    interval: const Duration(milliseconds: 8100),
+    faces: const [
+      MetroTileFace(
+        title: 'Hyderabad',
+        detail: 'sunny',
+        count: '28°',
+        background: Color(0xff0072c6),
+      ),
+      MetroTileFace(
+        title: 'tomorrow',
+        detail: 'cloudy',
+        count: '26°',
+        background: Color(0xff0072c6),
+      ),
+    ],
   ),
 ];
 
@@ -474,4 +689,187 @@ const List<(String, String)> _photos = <(String, String)>[
   ('camera roll', '128'),
   ('screenshots', '14'),
   ('albums', '6'),
+];
+
+// One bundled contact sheet keeps all 16 faces in the same image cache entry.
+class _Portrait extends StatelessWidget {
+  const _Portrait(this.index);
+  final int index;
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final side = box.biggest.longestSide;
+        return OverflowBox(
+          minWidth: side,
+          maxWidth: side,
+          minHeight: side,
+          maxHeight: side,
+          child: FractionallySizedBox(
+            widthFactor: 4.08,
+            heightFactor: 4.08,
+            alignment: Alignment(
+              ((index % 4) - 1.5) * 2.04 / 3.08,
+              ((index ~/ 4) - 1.5) * 2.04 / 3.08,
+            ),
+            child: Image.asset(
+              'assets/people.png',
+              fit: BoxFit.fill,
+              excludeFromSemantics: true,
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+const _glass = MetroColors.startTile;
+
+MetroStartApp _app(
+  String name,
+  MetroIconKind kind,
+  MetroTile tile, {
+  String? folder,
+  bool pinned = true,
+  Color color = MetroColors.accent,
+}) => MetroStartApp(
+  name: name,
+  icon: MetroIcon(kind),
+  tile: tile,
+  folder: folder,
+  pinned: pinned,
+  color: color,
+);
+
+MetroStartApp _shortcut(
+  String name,
+  MetroIconKind kind,
+  WidgetBuilder destination, {
+  MetroTileSize size = MetroTileSize.medium,
+  String? folder,
+  bool pinned = true,
+  Color background = _glass,
+}) => _app(
+  name,
+  kind,
+  MetroTile(
+    key: ValueKey('start-$name'),
+    size: size,
+    title: name,
+    icon: MetroIcon(kind, size: size == MetroTileSize.small ? 32 : 38),
+    background: background,
+    destination: destination,
+  ),
+  folder: folder,
+  pinned: pinned,
+);
+
+final _catalog = <MetroStartApp>[
+  _shortcut(
+    'theme',
+    MetroIconKind.settings,
+    (_) => const _ThemePage(),
+    pinned: false,
+  ),
+  _shortcut('phone', MetroIconKind.phone, _homeTiles[4].destination!),
+  _app(
+    'messaging',
+    MetroIconKind.message,
+    const MetroTile(
+      key: ValueKey('start-messaging'),
+      size: MetroTileSize.medium,
+      background: _glass,
+      title: 'messaging',
+      icon: _MessagingIcon(),
+      destination: _messaging,
+    ),
+  ),
+  _app(
+    'people',
+    MetroIconKind.contact,
+    _homeTiles[1],
+    color: const Color(0xffda532c),
+  ),
+  _shortcut(
+    'mail',
+    MetroIconKind.mail,
+    _homeTiles[3].destination!,
+    size: MetroTileSize.small,
+  ),
+  _shortcut(
+    'camera roll',
+    MetroIconKind.camera,
+    _homeTiles[2].destination!,
+    size: MetroTileSize.small,
+  ),
+  _shortcut(
+    'metro mobile',
+    MetroIconKind.grid,
+    (_) => const SafeArea(child: _PivotGallery()),
+    size: MetroTileSize.small,
+  ),
+  _shortcut(
+    'alarms',
+    MetroIconKind.clock,
+    _homeTiles[5].destination!,
+    size: MetroTileSize.small,
+  ),
+  _app(
+    'calendar',
+    MetroIconKind.calendar,
+    MetroTile(
+      key: const ValueKey('start-calendar'),
+      size: MetroTileSize.wide,
+      destination: _homeTiles[7].destination!,
+      background: _glass,
+      content: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('design review', style: MetroTypography.title.style()),
+                  Text('11:00', style: MetroTypography.secondary.style()),
+                ],
+              ),
+            ),
+            Column(
+              children: [
+                Text('17', style: MetroTypography.pivot.style()),
+                Text('Thursday', style: MetroTypography.secondary.style()),
+              ],
+            ),
+          ],
+        ),
+      ),
+      title: 'calendar',
+      icon: const MetroIcon(MetroIconKind.calendar),
+    ),
+  ),
+  _app('photos', MetroIconKind.photo, _homeTiles[2]),
+  _app('weather', MetroIconKind.eye, _homeTiles[8], folder: 'everyday'),
+  _app('calls', MetroIconKind.phone, _homeTiles[4], folder: 'everyday'),
+  _app('pictures', MetroIconKind.photo, _homeTiles[6], folder: 'everyday'),
+  _shortcut(
+    'favorites',
+    MetroIconKind.favorite,
+    _destination('favorites', _online),
+    folder: 'everyday',
+    background: const Color(0xffa20025),
+  ),
+  _shortcut(
+    'contacts',
+    MetroIconKind.contact,
+    _destination('contacts', _offline),
+  ),
+  _shortcut('recent', MetroIconKind.list, _destination('recent', _recent)),
+  _shortcut(
+    'inbox',
+    MetroIconKind.mail,
+    _destination('inbox', _online),
+    pinned: false,
+  ),
 ];

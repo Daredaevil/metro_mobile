@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
 import 'fonts.dart';
 
 /// A section that opens downward.
@@ -87,11 +88,8 @@ class _MetroExpandState extends State<MetroExpand>
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.clip,
-                      style: metroText(
-                        size: 24,
-                        weight: FontWeight.w200,
-                        color: const Color(0xFFFFFFFF),
-                        height: 1.1,
+                      style: MetroTypography.control.style(
+                        MetroTheme.of(context).foreground,
                       ),
                     ),
                   ),
@@ -101,7 +99,10 @@ class _MetroExpandState extends State<MetroExpand>
                     builder: (BuildContext context, Widget? child) {
                       return CustomPaint(
                         size: const Size.square(16),
-                        painter: _PlusMark(1 - _open.value),
+                        painter: _PlusMark(
+                          1 - _open.value,
+                          MetroTheme.of(context).foreground,
+                        ),
                       );
                     },
                   ),
@@ -124,11 +125,7 @@ class _MetroExpandState extends State<MetroExpand>
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
               child: DefaultTextStyle(
-                style: metroText(
-                  size: 18,
-                  weight: FontWeight.w300,
-                  color: const Color(0xFF808080),
-                ),
+                style: MetroTypography.secondary.style(const Color(0xFF808080)),
                 child: widget.child,
               ),
             ),
@@ -140,7 +137,8 @@ class _MetroExpandState extends State<MetroExpand>
 }
 
 class _PlusMark extends CustomPainter {
-  const _PlusMark(this.upright);
+  const _PlusMark(this.upright, this.ink);
+  final Color ink;
 
   /// 1 draws a plus. 0 draws only the crossbar.
   final double upright;
@@ -148,7 +146,7 @@ class _PlusMark extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFFFFFFF)
+      ..color = ink
       ..strokeWidth = 1.7
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.square;
@@ -163,5 +161,6 @@ class _PlusMark extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PlusMark oldDelegate) => oldDelegate.upright != upright;
+  bool shouldRepaint(_PlusMark oldDelegate) =>
+      oldDelegate.ink != ink || oldDelegate.upright != upright;
 }

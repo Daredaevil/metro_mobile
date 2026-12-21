@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
 import 'button.dart';
 
 /// One word in a [MetroButtonBar].
@@ -33,10 +34,10 @@ class MetroButtonBar extends StatelessWidget {
       children: [
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0)
-            const SizedBox(
+            SizedBox(
               width: 1,
               height: 18,
-              child: ColoredBox(color: Color(0xFF3A3A3A)),
+              child: ColoredBox(color: MetroTheme.of(context).track),
             ),
           MetroButton(
             label: items[i].label,

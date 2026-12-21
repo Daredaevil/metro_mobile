@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
 import 'app_bar.dart';
 import 'fonts.dart';
 
@@ -13,7 +14,7 @@ class MetroTitleBar extends StatelessWidget {
     super.key,
     required this.title,
     this.actions = const <MetroCommand>[],
-    this.foreground = const Color(0xFFFFFFFF),
+    this.foreground = MetroColors.foreground,
   });
 
   /// Page name.
@@ -37,12 +38,8 @@ class MetroTitleBar extends StatelessWidget {
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.clip,
-              style: metroText(
-                size: 32,
-                weight: FontWeight.w200,
-                color: foreground,
-                height: 1,
-                letterSpacing: -0.4,
+              style: MetroTypography.title.style(
+                foreground.resolveMetro(context),
               ),
             ),
           ),

@@ -1,11 +1,10 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 import 'fonts.dart';
 
-/// A labeled check. The label sits on the left. A square outline sits on the
-/// right, and a cobalt check appears inside it when [value] is on.
-class MetroCheck extends StatelessWidget {
+/// A leading square check with an accent fill while pressed.
+class MetroCheck extends StatefulWidget {
   /// Check titled [label]. [onChanged] receives the next value. A null
   /// [onChanged] leaves the check inert.
   const MetroCheck({
@@ -13,11 +12,11 @@ class MetroCheck extends StatelessWidget {
     required this.label,
     required this.value,
     this.onChanged,
-    this.color = metroAccent,
-    this.labelColor = const Color(0xFFFFFFFF),
+    this.color = MetroColors.foreground,
+    this.labelColor = MetroColors.foreground,
   });
 
-  /// Text on the left.
+  /// Text beside the mark.
   final String label;
 
   /// Whether the check is on.
@@ -32,53 +31,63 @@ class MetroCheck extends StatelessWidget {
   /// Color of [label].
   final Color labelColor;
 
-  static const double _box = 22;
+  @override
+  State<MetroCheck> createState() => _MetroCheckState();
+}
+
+class _MetroCheckState extends State<MetroCheck> {
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onChanged != null;
+    final enabled = widget.onChanged != null;
+    const muted = Color(0xFF777777);
     return Semantics(
-      toggled: value,
-      label: label,
+      checked: widget.value,
       enabled: enabled,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: enabled ? () => onChanged?.call(!value) : null,
+        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+        onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+        onTap: enabled ? () => widget.onChanged!(!widget.value) : null,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.clip,
-                  style: metroText(
-                    size: 24,
-                    weight: FontWeight.w200,
-                    color: enabled ? labelColor : const Color(0xFF808080),
-                    height: 1.1,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: _box,
-                height: _box,
+              SizedBox.square(
+                dimension: 24,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
+                    color: enabled && _pressed
+                        ? MetroTheme.of(context).accentColor
+                        : null,
                     border: Border.all(
-                      color: const Color(0xFFFFFFFF),
+                      color: enabled
+                          ? MetroTheme.of(context).foreground
+                          : muted,
                       width: 2,
                     ),
                   ),
-                  child: value
+                  child: widget.value
                       ? CustomPaint(
                           key: const ValueKey<String>('metro-check-mark'),
-                          painter: _CheckMark(color),
+                          painter: _CheckMark(
+                            enabled
+                                ? widget.color.resolveMetro(context)
+                                : muted,
+                          ),
                         )
-                      : const SizedBox.shrink(),
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  widget.label,
+                  style: MetroTypography.control.style(
+                    enabled ? widget.labelColor.resolveMetro(context) : muted,
+                  ),
                 ),
               ),
             ],
@@ -98,14 +107,14 @@ class _CheckMark extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
-      ..strokeWidth = 2
+      ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.square
       ..strokeJoin = StrokeJoin.miter;
     final path = Path()
-      ..moveTo(size.width * 0.22, size.height * 0.52)
+      ..moveTo(size.width * 0.19, size.height * 0.5)
       ..lineTo(size.width * 0.42, size.height * 0.72)
-      ..lineTo(size.width * 0.78, size.height * 0.28);
+      ..lineTo(size.width * 0.82, size.height * 0.24);
     canvas.drawPath(path, paint);
   }
 

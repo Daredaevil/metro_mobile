@@ -3,7 +3,80 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:metro_mobile/metro_mobile.dart';
 
 void main() {
-  testWidgets('list picker opens a full-screen choice', (
+  testWidgets('changing month clamps leap day and preserves UTC time', (
+    tester,
+  ) async {
+    DateTime? result;
+    await tester.pumpWidget(
+      _app(
+        MetroDatePicker(
+          label: 'date',
+          value: DateTime.utc(2024, 1, 31, 16, 22, 3, 4, 5),
+          onChanged: (v) => result = v,
+        ),
+      ),
+    );
+    await tester.tap(find.text('date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('february'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('done'));
+    await tester.pumpAndSettle();
+    expect(result, DateTime.utc(2024, 2, 29, 16, 22, 3, 4, 5));
+  });
+
+  testWidgets('minute wheel wraps and cancel discards the choice', (
+    tester,
+  ) async {
+    DateTime? result;
+    await tester.pumpWidget(
+      _app(
+        MetroTimePicker(
+          label: 'time',
+          value: DateTime(2026, 1, 1, 10, 59),
+          onChanged: (v) => result = v,
+        ),
+      ),
+    );
+    await tester.tap(find.text('time'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('00'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.text('00')).dy,
+      closeTo(tester.getCenter(find.text('am')).dy, 1),
+    );
+    await tester.tap(find.bySemanticsLabel('cancel'));
+    await tester.pumpAndSettle();
+    expect(result, isNull);
+  });
+
+  testWidgets('six options open a full page and return one choice', (
+    tester,
+  ) async {
+    int? result;
+    await tester.pumpWidget(
+      _app(
+        MetroListPicker<int>(
+          label: 'tone',
+          value: 0,
+          options: [
+            for (var i = 0; i < 6; i++)
+              MetroListPickerOption(value: i, label: 'tone $i'),
+          ],
+          onChanged: (v) => result = v,
+        ),
+      ),
+    );
+    await tester.tap(find.text('tone'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MetroPage), findsOneWidget);
+    await tester.tap(find.text('tone 5'));
+    await tester.pumpAndSettle();
+    expect(result, 5);
+  });
+
+  testWidgets('short list picker opens a choice at the field', (
     WidgetTester tester,
   ) async {
     var tone = 'ring';
@@ -51,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('15'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('done'));
+    await tester.tap(find.bySemanticsLabel('done'));
     await tester.pumpAndSettle();
     expect(picked?.day, 15);
     expect(picked?.month, 12);
@@ -76,7 +149,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('pm'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('done'));
+    await tester.tap(find.bySemanticsLabel('done'));
     await tester.pumpAndSettle();
     expect(picked?.hour, 20);
     expect(picked?.minute, 19);

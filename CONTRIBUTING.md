@@ -22,9 +22,9 @@ flutter test
 - Corners stay square. Shadows, gradients, and Material or Cupertino widgets stay out of `lib/`.
 - A circle is a disc or a ring, used for the radio mark and the icon strokes that need one.
 - Motion follows the finger, then settles by decelerating. Nothing overshoots or bounces.
-- Type is Source Sans 3. Set `package: 'metro_mobile'` on text styles so an app finds the font.
+- Use the shared Selawik styles in `MetroTypography` so host apps resolve the package fonts.
 - New widgets are exported from `lib/metro_mobile.dart`. Keep implementation in `lib/src`.
-- The accent is `metroAccent`, cobalt `#0050EF`.
+- Use `MetroTheme.of(context)` for theme colors and `MetroColors.accent` for adaptive defaults. The fixed `metroAccent` constant is cobalt `#0050EF`.
 
 ## Pull requests
 

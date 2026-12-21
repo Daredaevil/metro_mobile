@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 
 /// A ring of dots for a wait with no known end.
 ///
@@ -12,7 +12,7 @@ class MetroProgressRing extends StatefulWidget {
   const MetroProgressRing({
     super.key,
     this.size = 48,
-    this.color = metroAccent,
+    this.color = MetroColors.accent,
   });
 
   /// Width and height.
@@ -55,7 +55,10 @@ class _MetroProgressRingState extends State<MetroProgressRing>
           animation: _spin,
           builder: (BuildContext context, Widget? child) {
             return CustomPaint(
-              painter: _RingPainter(_spin.value, widget.color),
+              painter: _RingPainter(
+                _spin.value,
+                widget.color.resolveMetro(context),
+              ),
             );
           },
         ),

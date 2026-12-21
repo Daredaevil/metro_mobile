@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
+
 /// A flat block that breathes while its content is still on the way.
 ///
 /// The block is a sharp rectangle in [color]. Its strength eases between dim
@@ -10,7 +12,7 @@ class MetroSkeleton extends StatefulWidget {
     super.key,
     required this.height,
     this.width,
-    this.color = const Color(0xFF3A3A3A),
+    this.color = MetroColors.track,
   });
 
   /// Height of the block.
@@ -58,7 +60,7 @@ class _MetroSkeletonState extends State<MetroSkeleton>
               : Curves.easeInOut.transform(_breath.value.clamp(0.0, 1.0));
           final alpha = 0.35 + 0.65 * t;
           return ColoredBox(
-            color: widget.color.withValues(alpha: alpha),
+            color: widget.color.resolveMetro(context).withValues(alpha: alpha),
             child: child,
           );
         },

@@ -25,6 +25,14 @@ dev_dependencies:
 
 flutter:
   fonts:
+    - family: Selawik
+      fonts:
+        - asset: fonts/selawkl.ttf
+          weight: 300
+        - asset: fonts/selawk.ttf
+          weight: 400
+        - asset: fonts/selawksb.ttf
+          weight: 600
     - family: Source Sans 3
       fonts:
         - asset: fonts/SourceSans3-ExtraLight.ttf

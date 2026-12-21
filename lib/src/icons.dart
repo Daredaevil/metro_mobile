@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
+
 /// A flat glyph for [MetroCommand].
 enum MetroIconKind {
   add,
@@ -39,15 +41,21 @@ enum MetroIconKind {
   document,
   chevron,
   chevronRight,
+  wifi,
+  bluetooth,
+  flight,
+  rotationLock,
+  battery,
+  signal,
 }
 
-/// A flat white glyph. Apps can also pass any widget as a command icon.
+/// A flat foreground glyph. Apps can also pass any widget as a command icon.
 class MetroIcon extends StatelessWidget {
   /// Draws [kind] in [color] at [size].
   const MetroIcon(
     this.kind, {
     super.key,
-    this.color = const Color(0xFFFFFFFF),
+    this.color = MetroColors.foreground,
     this.size = 26,
   });
 
@@ -64,7 +72,7 @@ class MetroIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size.square(size),
-      painter: _IconPainter(kind, color),
+      painter: _IconPainter(kind, color.resolveMetro(context)),
     );
   }
 }
@@ -87,6 +95,96 @@ class _IconPainter extends CustomPainter {
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(size.width / 26);
     switch (kind) {
+      case MetroIconKind.wifi:
+        for (final radius in [6.0, 10.0, 14.0]) {
+          canvas.drawArc(
+            Rect.fromCircle(center: const Offset(0, 7), radius: radius),
+            -2.32,
+            1.5,
+            false,
+            paint..strokeWidth = 2,
+          );
+        }
+        canvas.drawCircle(
+          const Offset(0, 7),
+          1.7,
+          paint..style = PaintingStyle.fill,
+        );
+      case MetroIconKind.bluetooth:
+        canvas.drawPath(
+          Path()
+            ..moveTo(-6, -5)
+            ..lineTo(6, 5)
+            ..lineTo(0, 10)
+            ..lineTo(0, -10)
+            ..lineTo(6, -5)
+            ..lineTo(-6, 5),
+          paint,
+        );
+      case MetroIconKind.flight:
+        canvas.drawPath(
+          Path()
+            ..moveTo(0, -11)
+            ..lineTo(2, -9)
+            ..lineTo(2, -3)
+            ..lineTo(11, 3)
+            ..lineTo(11, 5)
+            ..lineTo(2, 2)
+            ..lineTo(1, 8)
+            ..lineTo(4, 10)
+            ..lineTo(4, 11)
+            ..lineTo(0, 10)
+            ..lineTo(-4, 11)
+            ..lineTo(-4, 10)
+            ..lineTo(-1, 8)
+            ..lineTo(-2, 2)
+            ..lineTo(-11, 5)
+            ..lineTo(-11, 3)
+            ..lineTo(-2, -3)
+            ..lineTo(-2, -9)
+            ..close(),
+          paint..style = PaintingStyle.fill,
+        );
+      case MetroIconKind.rotationLock:
+        canvas.drawArc(
+          const Rect.fromLTRB(-10, -10, 10, 10),
+          -.6,
+          5.5,
+          false,
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(-2, -13)
+            ..lineTo(2, -10)
+            ..lineTo(-2, -7),
+          paint,
+        );
+        canvas.drawArc(
+          const Rect.fromLTRB(-3, -5, 3, 2),
+          math.pi,
+          math.pi,
+          false,
+          paint,
+        );
+        canvas.drawRect(
+          const Rect.fromLTRB(-5, -1, 5, 6),
+          paint..style = PaintingStyle.fill,
+        );
+      case MetroIconKind.battery:
+        canvas.drawRect(const Rect.fromLTRB(-11, -5, 9, 5), paint);
+        canvas.drawLine(const Offset(12, -2), const Offset(12, 2), paint);
+        canvas.drawRect(
+          const Rect.fromLTRB(-9, -3, 6, 3),
+          paint..style = PaintingStyle.fill,
+        );
+      case MetroIconKind.signal:
+        for (var i = 0; i < 5; i++) {
+          canvas.drawRect(
+            Rect.fromLTWH(-10 + i * 4, 5 - i * 3, 2.5, 3 + i * 3),
+            paint..style = PaintingStyle.fill,
+          );
+        }
       case MetroIconKind.add:
         canvas.drawLine(const Offset(0, -8), const Offset(0, 8), paint);
         canvas.drawLine(const Offset(-8, 0), const Offset(8, 0), paint);
@@ -144,17 +242,45 @@ class _IconPainter extends CustomPainter {
         canvas.drawLine(const Offset(-9, -6), Offset.zero, paint);
         canvas.drawLine(const Offset(9, -6), Offset.zero, paint);
       case MetroIconKind.phone:
-        canvas.drawCircle(const Offset(6, -6), 3, paint);
-        canvas.drawCircle(const Offset(-6, 6), 3, paint);
-        canvas.drawLine(
-          const Offset(3.6, -3.6),
-          const Offset(-3.6, 3.6),
-          paint,
+        canvas.drawPath(
+          Path()
+            ..moveTo(-10, -7)
+            ..lineTo(-6, -10)
+            ..lineTo(-2, -4)
+            ..lineTo(-5, -2)
+            ..quadraticBezierTo(-3, 2, 2, 5)
+            ..lineTo(4, 2)
+            ..lineTo(10, 6)
+            ..lineTo(7, 10)
+            ..cubicTo(2, 11, -11, -2, -10, -7)
+            ..close(),
+          paint..style = PaintingStyle.fill,
         );
       case MetroIconKind.message:
-        canvas.drawRect(const Rect.fromLTRB(-8, -7, 8, 4), paint);
-        canvas.drawLine(const Offset(-4, 4), const Offset(-1, 8), paint);
-        canvas.drawLine(const Offset(-1, 8), const Offset(2, 4), paint);
+        canvas.drawPath(
+          Path()
+            ..moveTo(-10, -8)
+            ..lineTo(10, -8)
+            ..lineTo(10, 5)
+            ..lineTo(1, 5)
+            ..lineTo(-4, 10)
+            ..lineTo(-4, 5)
+            ..lineTo(-10, 5)
+            ..close(),
+          paint..style = PaintingStyle.fill,
+        );
+        final face = Paint()
+          ..color = MetroThemeData.inkFor(color)
+          ..strokeWidth = 1.25
+          ..style = PaintingStyle.stroke;
+        canvas.drawLine(const Offset(-3, -5), const Offset(-3, -2), face);
+        canvas.drawLine(const Offset(3, -5), const Offset(3, -2), face);
+        canvas.drawPath(
+          Path()
+            ..moveTo(-5, -.5)
+            ..quadraticBezierTo(0, 5, 5, -.5),
+          face,
+        );
       case MetroIconKind.settings:
         canvas.drawLine(const Offset(-9, -6), const Offset(9, -6), paint);
         canvas.drawLine(const Offset(-9, 0), const Offset(9, 0), paint);

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
 import 'fonts.dart';
 
 /// One sideways section of a [MetroHub].
@@ -25,10 +26,10 @@ class MetroHub extends StatefulWidget {
     required this.sections,
     this.initialIndex = 0,
     this.onChanged,
-    this.background = const Color(0xFF000000),
+    this.background = MetroColors.background,
     this.backdrop,
-    this.activeColor = const Color(0xFFFFFFFF),
-    this.inactiveColor = const Color(0xB3FFFFFF),
+    this.activeColor = MetroColors.foreground,
+    this.inactiveColor = MetroColors.subtle,
   }) : assert(sections.length > 0, 'MetroHub needs at least one section.'),
        assert(
          initialIndex >= 0 && initialIndex < sections.length,
@@ -62,7 +63,6 @@ class MetroHub extends StatefulWidget {
 
 class _MetroHubState extends State<MetroHub>
     with SingleTickerProviderStateMixin {
-  static const double _titleSize = 48;
   static const double _peek = 48;
   static const double _left = 12;
 
@@ -170,13 +170,7 @@ class _MetroHubState extends State<MetroHub>
   }
 
   TextStyle _titleStyle(Color color) {
-    return metroText(
-      size: _titleSize,
-      weight: FontWeight.w200,
-      color: color,
-      height: 1,
-      letterSpacing: -0.8,
-    );
+    return MetroTypography.hub.style(color);
   }
 
   @override
@@ -203,7 +197,7 @@ class _MetroHubState extends State<MetroHub>
           onHorizontalDragUpdate: _onDragUpdate,
           onHorizontalDragEnd: _onDragEnd,
           child: ColoredBox(
-            color: widget.background,
+            color: widget.background.resolveMetro(context),
             child: ClipRect(
               child: Stack(
                 children: [
@@ -244,8 +238,8 @@ class _MetroHubState extends State<MetroHub>
   Widget _section(int index, double width) {
     final distance = ((_offset - index * width).abs() / width).clamp(0.0, 1.0);
     final color = Color.lerp(
-      widget.activeColor,
-      widget.inactiveColor,
+      widget.activeColor.resolveMetro(context),
+      widget.inactiveColor.resolveMetro(context),
       distance,
     )!;
     final section = widget.sections[index];
@@ -266,10 +260,8 @@ class _MetroHubState extends State<MetroHub>
           ),
           Expanded(
             child: DefaultTextStyle(
-              style: metroText(
-                size: 20,
-                weight: FontWeight.w300,
-                color: widget.activeColor,
+              style: MetroTypography.body.style(
+                widget.activeColor.resolveMetro(context),
               ),
               child: section.child,
             ),

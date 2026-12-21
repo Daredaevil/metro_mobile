@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 
 /// A flat bar that fills from the left.
 ///
@@ -11,8 +11,8 @@ class MetroProgress extends StatelessWidget {
   const MetroProgress({
     super.key,
     required this.value,
-    this.color = metroAccent,
-    this.track = const Color(0xFF3A3A3A),
+    this.color = MetroColors.accent,
+    this.track = MetroColors.track,
   });
 
   /// How full the bar is, from 0 to 1.
@@ -42,14 +42,16 @@ class MetroProgress extends StatelessWidget {
             builder: (BuildContext context, BoxConstraints constraints) {
               return Stack(
                 children: [
-                  Positioned.fill(child: ColoredBox(color: track)),
+                  Positioned.fill(
+                    child: ColoredBox(color: track.resolveMetro(context)),
+                  ),
                   if (filled > 0)
                     Positioned(
                       left: 0,
                       top: 0,
                       bottom: 0,
                       width: constraints.maxWidth * filled,
-                      child: ColoredBox(color: color),
+                      child: ColoredBox(color: color.resolveMetro(context)),
                     ),
                 ],
               );

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:metro_mobile/metro_mobile.dart';
 
 void main() {
-  testWidgets('row is a large extra-light title over a smaller gray line', (
+  testWidgets('row is a large light title over a smaller gray line', (
     WidgetTester tester,
   ) async {
     var taps = 0;
@@ -32,11 +32,11 @@ void main() {
 
     final title = tester.widget<Text>(find.text('Ada Lovelace'));
     final subtitle = tester.widget<Text>(find.text('mathematician'));
-    expect(title.style!.fontWeight, FontWeight.w200);
-    expect(title.style!.fontSize, 32);
+    expect(title.style!.fontWeight, FontWeight.w300);
+    expect(title.style!.fontSize, 28);
     expect(title.style!.color, const Color(0xFFFFFFFF));
     expect(subtitle.style!.fontSize, lessThan(title.style!.fontSize!));
-    expect(subtitle.style!.color, const Color(0xFF808080));
+    expect(subtitle.style!.color, const Color(0xFFAAAAAA));
 
     await tester.tap(find.text('Ada Lovelace'));
     expect(taps, 1);

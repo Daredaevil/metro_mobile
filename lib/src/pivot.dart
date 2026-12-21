@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
 import 'fonts.dart';
 
 /// One section of a [MetroPivot].
@@ -16,7 +17,7 @@ class MetroPivotItem {
 
 /// Phone pivot header.
 ///
-/// Titles are extra-light and lowercase. The active title is [activeColor].
+/// Titles are light and lowercase. The active title is [activeColor].
 /// The next title runs off the right edge and is cut off there. A sideways
 /// drag keeps the finger on the page, then the page glides to the nearest
 /// section. The header travels only far enough to bring the next title to
@@ -27,16 +28,20 @@ class MetroPivot extends StatefulWidget {
   const MetroPivot({
     super.key,
     required this.items,
+    this.appName,
     this.initialIndex = 0,
     this.onChanged,
-    this.background = const Color(0xFF000000),
-    this.activeColor = const Color(0xFFFFFFFF),
-    this.inactiveColor = const Color(0xB3FFFFFF),
+    this.background = MetroColors.background,
+    this.activeColor = MetroColors.foreground,
+    this.inactiveColor = MetroColors.inactive,
   }) : assert(items.length > 0, 'MetroPivot needs at least one item.'),
        assert(
          initialIndex >= 0 && initialIndex < items.length,
          'initialIndex must point at an item.',
        );
+
+  /// Optional stationary application name above the moving titles.
+  final String? appName;
 
   /// Sections, in order.
   final List<MetroPivotItem> items;
@@ -62,7 +67,6 @@ class MetroPivot extends StatefulWidget {
 
 class _MetroPivotState extends State<MetroPivot>
     with SingleTickerProviderStateMixin {
-  static const double _headerSize = 72;
   static const double _leftMargin = 12;
   static const double _headerGap = 24;
   static const double _headerPad = 8;
@@ -163,26 +167,15 @@ class _MetroPivotState extends State<MetroPivot>
   }
 
   TextStyle _headerStyle(Color color) {
-    return metroText(
-      size: _headerSize,
-      weight: FontWeight.w200,
-      color: color,
-      height: 1,
-      letterSpacing: -1.2,
-    );
+    return MetroTypography.pivot.style(color);
   }
 
   TextStyle _bodyStyle() {
-    return metroText(
-      size: 20,
-      weight: FontWeight.w300,
-      color: widget.activeColor,
-      height: 1.25,
-    );
+    return MetroTypography.body.style(widget.activeColor.resolveMetro(context));
   }
 
   List<double> _widths(TextScaler scaler) {
-    final style = _headerStyle(widget.activeColor);
+    final style = _headerStyle(widget.activeColor.resolveMetro(context));
     final direction = Directionality.of(context);
     return [
       for (final item in widget.items)
@@ -193,7 +186,7 @@ class _MetroPivotState extends State<MetroPivot>
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: widget.background,
+      color: widget.background.resolveMetro(context),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
@@ -203,7 +196,10 @@ class _MetroPivotState extends State<MetroPivot>
           final scaler =
               MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
           final widths = _widths(scaler);
-          final headerHeight = scaler.scale(_headerSize) + _headerPad;
+          final headerHeight =
+              scaler.scale(MetroTypography.pivot.size) *
+                  MetroTypography.pivot.height +
+              _headerPad;
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: _onDragStart,
@@ -212,6 +208,23 @@ class _MetroPivotState extends State<MetroPivot>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.appName case final name? when name.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      _leftMargin,
+                      12,
+                      _leftMargin,
+                      0,
+                    ),
+                    child: Text(
+                      name.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MetroTypography.appName.style(
+                        widget.activeColor.resolveMetro(context),
+                      ),
+                    ),
+                  ),
                 _PivotHeader(
                   titles: [
                     for (final item in widget.items) item.title.toLowerCase(),
@@ -225,8 +238,8 @@ class _MetroPivotState extends State<MetroPivot>
                       1.0,
                     );
                     final color = Color.lerp(
-                      widget.inactiveColor,
-                      widget.activeColor,
+                      widget.inactiveColor.resolveMetro(context),
+                      widget.activeColor.resolveMetro(context),
                       emphasis,
                     )!;
                     return _headerStyle(color);

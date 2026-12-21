@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 import 'fonts.dart';
 
 /// A full-width command with a title, an optional gray line, and an optional
@@ -44,10 +44,10 @@ class _MetroCommandButtonState extends State<MetroCommandButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
     final titleColor = !enabled
-        ? const Color(0xFF808080)
+        ? MetroTheme.of(context).disabled
         : widget.primary
-        ? metroAccent
-        : const Color(0xFFFFFFFF);
+        ? MetroTheme.primaryLabel(context)
+        : MetroTheme.of(context).foreground;
     return Semantics(
       button: enabled,
       label: widget.label,
@@ -76,12 +76,7 @@ class _MetroCommandButtonState extends State<MetroCommandButton> {
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.clip,
-                        style: metroText(
-                          size: 24,
-                          weight: FontWeight.w200,
-                          color: titleColor,
-                          height: 1.1,
-                        ),
+                        style: MetroTypography.control.style(titleColor),
                       ),
                       if (widget.subtitle != null) ...[
                         const SizedBox(height: 2),
@@ -90,11 +85,8 @@ class _MetroCommandButtonState extends State<MetroCommandButton> {
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.clip,
-                          style: metroText(
-                            size: 16,
-                            weight: FontWeight.w300,
-                            color: const Color(0xFF808080),
-                            height: 1.2,
+                          style: MetroTypography.secondary.style(
+                            const Color(0xFF808080),
                           ),
                         ),
                       ],

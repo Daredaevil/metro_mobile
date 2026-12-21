@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
 import 'app_bar.dart';
 import 'fonts.dart';
 import 'icons.dart';
 import 'list_row.dart';
+import 'navigation.dart';
+import 'picker_field.dart';
 
 /// One choice in a [MetroListPicker].
 class MetroListPickerOption<T> {
@@ -17,10 +20,7 @@ class MetroListPickerOption<T> {
   final String label;
 }
 
-/// A row that opens a full-screen list of choices.
-///
-/// The current choice sits on the right in gray. Choosing a row closes the
-/// list and reports that value.
+/// Up to five options open at the field. Longer lists use a full page.
 class MetroListPicker<T> extends StatelessWidget {
   /// Picker titled [label], showing the option whose value equals [value].
   const MetroListPicker({
@@ -29,7 +29,7 @@ class MetroListPicker<T> extends StatelessWidget {
     required this.value,
     required this.options,
     this.onChanged,
-    this.labelColor = const Color(0xFFFFFFFF),
+    this.labelColor = MetroColors.foreground,
   });
 
   /// Name of the field.
@@ -55,86 +55,136 @@ class MetroListPicker<T> extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context) async {
-    final enabled = onChanged != null;
-    if (!enabled) return;
-    final picked = await Navigator.of(context).push<T>(
-      PageRouteBuilder<T>(
-        transitionDuration: const Duration(milliseconds: 180),
-        reverseTransitionDuration: const Duration(milliseconds: 180),
-        pageBuilder:
-            (
-              BuildContext context,
-              Animation<double> animation,
-              Animation<double> secondary,
-            ) {
-              return _PickerPage<T>(
-                title: label,
-                value: value,
-                options: options,
-              );
-            },
-        transitionsBuilder:
-            (
-              BuildContext context,
-              Animation<double> animation,
-              Animation<double> secondary,
-              Widget child,
-            ) {
-              return FadeTransition(
-                opacity: CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                ),
-                child: child,
-              );
-            },
-      ),
+    final navigator = Navigator.of(context);
+    final themes = InheritedTheme.capture(from: context, to: navigator.context);
+    final box = context.findRenderObject()! as RenderBox;
+    final fieldWidth = box.size.width;
+    final origin = box.localToGlobal(
+      Offset.zero,
+      ancestor: navigator.overlay!.context.findRenderObject(),
     );
-    if (picked != null) onChanged?.call(picked);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onChanged != null;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: enabled ? () => _open(context) : null,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.clip,
-                style: metroText(
-                  size: 24,
-                  weight: FontWeight.w200,
-                  color: enabled ? labelColor : const Color(0xFF808080),
-                  height: 1.1,
-                ),
+    final route = options.length > 5
+        ? MetroPageRoute<T>(
+            builder: (_) => themes.wrap(
+              _PickerPage<T>(title: label, value: value, options: options),
+            ),
+          )
+        : RawDialogRoute<T>(
+            barrierDismissible: true,
+            barrierLabel: 'dismiss',
+            barrierColor: const Color(0x66000000),
+            transitionDuration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 150),
+            pageBuilder: (context, animation, secondary) => themes.wrap(
+              Builder(
+                builder: (context) =>
+                    _shortList(context, animation, origin, fieldWidth),
               ),
             ),
-            const SizedBox(width: 12),
-            Text(
-              _current,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.clip,
-              style: metroText(
-                size: 18,
-                weight: FontWeight.w300,
-                color: const Color(0xFF808080),
-                height: 1.1,
+          );
+    final picked = await navigator.push<T>(route);
+    if (context.mounted && picked != null) onChanged?.call(picked);
+  }
+
+  Widget _shortList(
+    BuildContext context,
+    Animation<double> animation,
+    Offset origin,
+    double fieldWidth,
+  ) {
+    final insets = MediaQuery.paddingOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final scaler = MediaQuery.textScalerOf(context);
+    final rowHeight =
+        scaler.scale(MetroTypography.control.size) *
+            MetroTypography.control.height +
+        24;
+    final fieldTop =
+        origin.dy +
+        8 +
+        scaler.scale(MetroTypography.secondary.size) *
+            MetroTypography.secondary.height +
+        5;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = (constraints.maxHeight - insets.vertical - keyboard)
+            .clamp(0.0, double.infinity);
+        final height = (rowHeight * options.length).clamp(0.0, available);
+        final top = fieldTop.clamp(
+          insets.top,
+          insets.top + (available - height),
+        );
+        final width = (fieldWidth - 24).clamp(0.0, constraints.maxWidth);
+        return Stack(
+          children: [
+            Positioned(
+              top: top,
+              left: (origin.dx + 12).clamp(0.0, constraints.maxWidth - width),
+              width: width,
+              child: SizeTransition(
+                alignment: Alignment.topCenter,
+                sizeFactor: animation.drive(
+                  CurveTween(curve: Curves.easeOutCubic),
+                ),
+                child: SizedBox(
+                  height: height,
+                  child: ColoredBox(
+                    color: MetroTheme.of(context).foreground,
+                    child: ListView(
+                      padding: EdgeInsets.zero,
+                      itemExtent: rowHeight,
+                      children: [
+                        for (final option in options) _choice(context, option),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
+        );
+      },
+    );
+  }
+
+  Widget _choice(BuildContext context, MetroListPickerOption<T> option) {
+    final selected = option.value == value;
+    final theme = MetroTheme.of(context);
+    final panel = theme.copyWith(
+      brightness: theme.isDark ? Brightness.light : Brightness.dark,
+    );
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).pop(option.value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              option.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: MetroTypography.control.style(
+                selected ? panel.accentText : MetroTheme.of(context).background,
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => PickerField(
+    label: label,
+    value: _current,
+    labelColor: labelColor,
+    onTap: onChanged == null || options.isEmpty ? null : () => _open(context),
+  );
 }
 
 class _PickerPage<T> extends StatelessWidget {
@@ -151,7 +201,7 @@ class _PickerPage<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: const Color(0xFF000000),
+      color: MetroTheme.of(context).background,
       child: SafeArea(
         child: MetroPage(
           actions: [
@@ -171,12 +221,8 @@ class _PickerPage<T> extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.clip,
-                  style: metroText(
-                    size: 40,
-                    weight: FontWeight.w200,
-                    color: const Color(0xFFFFFFFF),
-                    height: 1,
-                    letterSpacing: -0.6,
+                  style: MetroTypography.page.style(
+                    MetroTheme.of(context).foreground,
                   ),
                 ),
               ),
@@ -186,8 +232,10 @@ class _PickerPage<T> extends StatelessWidget {
                     for (final option in options)
                       MetroListRow(
                         title: option.label,
-                        selected: option.value == value,
-                        onSelected: (bool _) {
+                        titleColor: option.value == value
+                            ? MetroTheme.of(context).accentText
+                            : MetroTheme.of(context).foreground,
+                        onPressed: () {
                           Navigator.of(context).pop(option.value);
                         },
                       ),

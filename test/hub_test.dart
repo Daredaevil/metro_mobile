@@ -45,8 +45,8 @@ void main() {
     expect(find.text('To'), findsNothing);
 
     final active = tester.widget<Text>(find.text('to'));
-    expect(active.style!.fontWeight, FontWeight.w200);
-    expect(active.style!.fontSize, 48);
+    expect(active.style!.fontWeight, FontWeight.w300);
+    expect(active.style!.fontSize, 42);
     expect(active.style!.color, const Color(0xFFFFFFFF));
 
     final width = tester.getSize(find.byType(MetroHub)).width;

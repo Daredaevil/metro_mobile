@@ -1,4 +1,4 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show CheckedState;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,8 +41,8 @@ void main() {
       findsNothing,
     );
     expect(
-      tester.getSemantics(find.byType(MetroCheck)).flagsCollection.isToggled,
-      Tristate.isFalse,
+      tester.getSemantics(find.byType(MetroCheck)).flagsCollection.isChecked,
+      CheckedState.isFalse,
     );
 
     final box = tester.widget<DecoratedBox>(find.byType(DecoratedBox));
@@ -59,8 +59,8 @@ void main() {
       findsOneWidget,
     );
     expect(
-      tester.getSemantics(find.byType(MetroCheck)).flagsCollection.isToggled,
-      Tristate.isTrue,
+      tester.getSemantics(find.byType(MetroCheck)).flagsCollection.isChecked,
+      CheckedState.isTrue,
     );
   });
 }

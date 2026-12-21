@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 
 /// A straight track with a square thumb.
 ///
@@ -13,9 +13,9 @@ class MetroSlider extends StatelessWidget {
     super.key,
     required this.value,
     this.onChanged,
-    this.color = metroAccent,
-    this.track = const Color(0xFF3A3A3A),
-    this.thumb = const Color(0xFFFFFFFF),
+    this.color = MetroColors.accent,
+    this.track = MetroColors.track,
+    this.thumb = MetroColors.foreground,
   });
 
   /// Position of the thumb, from 0 to 1.
@@ -76,21 +76,21 @@ class MetroSlider extends StatelessWidget {
                       right: 0,
                       top: (48 - _trackHeight) / 2,
                       height: _trackHeight,
-                      child: ColoredBox(color: track),
+                      child: ColoredBox(color: track.resolveMetro(context)),
                     ),
                     Positioned(
                       left: 0,
                       top: (48 - _trackHeight) / 2,
                       width: left + _thumbSize / 2,
                       height: _trackHeight,
-                      child: ColoredBox(color: color),
+                      child: ColoredBox(color: color.resolveMetro(context)),
                     ),
                     Positioned(
                       left: left,
                       top: (48 - _thumbSize) / 2,
                       width: _thumbSize,
                       height: _thumbSize,
-                      child: ColoredBox(color: thumb),
+                      child: ColoredBox(color: thumb.resolveMetro(context)),
                     ),
                   ],
                 ),

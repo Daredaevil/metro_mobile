@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-import 'colors.dart';
+import 'theme.dart';
 import 'fonts.dart';
 
-/// A two-line row: a large extra-light title and a smaller gray line under it.
+/// A two-line row: a large light title and a smaller gray line under it.
 ///
 /// Nothing is drawn between rows. The space around the pair is the separator.
 /// When [selected] is set, a square check sits on the right and the row is in
@@ -15,15 +15,19 @@ class MetroListRow extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.titleTag,
     this.onPressed,
     this.selected,
     this.onSelected,
-    this.titleColor = const Color(0xFFFFFFFF),
-    this.subtitleColor = const Color(0xFF808080),
+    this.titleColor = MetroColors.foreground,
+    this.subtitleColor = MetroColors.secondary,
   });
 
   /// Primary line.
   final String title;
+
+  /// Optional Hero tag for carrying the name into a detail page.
+  final Object? titleTag;
 
   /// Secondary line. Omitted when null.
   final String? subtitle;
@@ -43,30 +47,27 @@ class MetroListRow extends StatelessWidget {
   /// Color of [subtitle].
   final Color subtitleColor;
 
-  static const double _titleSize = 32;
-  static const double _subtitleSize = 18;
   static const double _box = 22;
 
   @override
   Widget build(BuildContext context) {
     final subtitle = this.subtitle;
     final selected = this.selected;
+    final heading = Text(
+      title,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.clip,
+      style: MetroTypography.title.style(titleColor.resolveMetro(context)),
+    );
+    final tag = titleTag;
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.clip,
-          style: metroText(
-            size: _titleSize,
-            weight: FontWeight.w200,
-            color: titleColor,
-            height: 1.1,
-            letterSpacing: -0.4,
-          ),
-        ),
+        if (tag != null && !MediaQuery.disableAnimationsOf(context))
+          Hero(tag: tag, child: heading)
+        else
+          heading,
         if (subtitle != null) ...[
           const SizedBox(height: 2),
           Text(
@@ -74,11 +75,8 @@ class MetroListRow extends StatelessWidget {
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.clip,
-            style: metroText(
-              size: _subtitleSize,
-              weight: FontWeight.w300,
-              color: subtitleColor,
-              height: 1.2,
+            style: MetroTypography.secondary.style(
+              subtitleColor.resolveMetro(context),
             ),
           ),
         ],
@@ -96,14 +94,14 @@ class MetroListRow extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: const Color(0xFFFFFFFF),
+                      color: MetroTheme.of(context).foreground,
                       width: 2,
                     ),
                   ),
                   child: selected
                       ? CustomPaint(
                           key: const ValueKey<String>('metro-row-mark'),
-                          painter: const _RowMark(metroAccent),
+                          painter: _RowMark(MetroTheme.of(context).accentColor),
                         )
                       : const SizedBox.shrink(),
                 ),
@@ -133,7 +131,7 @@ class MetroListRow extends StatelessWidget {
 }
 
 class _RowMark extends CustomPainter {
-  const _RowMark(this.color);
+  _RowMark(this.color);
 
   final Color color;
 
